@@ -20,7 +20,9 @@
     "sobreApagado": "#E6E7EC",
     "textoInicio": "#FFFFFF",
     "dock": "#24FFFFFF",
-    "cajon": "#F2101114"
+    "cajon": "#F2101114",
+    "punto": "#FF5A5F",
+    "sobrePunto": "#FFFFFF"
   },
   "formas": {
     "panel": 28,

@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.camstagdev.camstyling.MainActivity
+import com.camstagdev.camstyling.avisos.EscuchaNotificaciones
 import com.camstagdev.camstyling.ui.Modulo
 import com.camstagdev.camstyling.ui.TemaCamstyling
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +71,7 @@ class Lanzador : ComponentActivity() {
         ModoSeguro.vigilar(this)
         almacen = AlmacenEscritorio(this)
         escritorio = almacen.leer()
+        encenderPuntos()
         catalogo = Catalogo(this, alcance)
         widgets = Widgets(this)
         widgets.alMantener = { widgetMantenido = it }
@@ -110,6 +112,7 @@ class Lanzador : ComponentActivity() {
         // Las apps ocultas se cambian en Camstyling (otra pantalla): releer al volver.
         val guardado = almacen.leer()
         if (guardado != escritorio) escritorio = guardado
+        encenderPuntos()
         vecesAlFrente++
     }
 
@@ -146,6 +149,13 @@ class Lanzador : ComponentActivity() {
     fun cambiar(nuevo: Escritorio) {
         escritorio = nuevo
         almacen.guardar(nuevo)
+        if (Puntos.encendidos != nuevo.puntos) encenderPuntos()
+    }
+
+    /** Avisa al servicio de notificaciones si tiene que contar para los puntos. */
+    private fun encenderPuntos() {
+        Puntos.encendidos = escritorio.puntos
+        EscuchaNotificaciones.activa?.recontar()
     }
 
     /** La primera vez: un dock con teléfono, mensajes, navegador, cámara y galería, y los ajustes en la primera página. */

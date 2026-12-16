@@ -61,6 +61,10 @@ data class Escritorio(
     val tamanoLetra: Int = 12,
     val nombresInicio: Boolean = true,
     val nombresCajon: Boolean = true,
+    /** Puntos de notificación en los íconos (necesita el acceso a notificaciones). */
+    val puntos: Boolean = false,
+    /** Con el número adentro, o solo el punto. */
+    val numeroEnPunto: Boolean = true,
     // Diseño
     val margen: Int = 4,
     val mostrarReloj: Boolean = true,
@@ -149,6 +153,7 @@ data class Escritorio(
         .put("columnas", columnas).put("filas", filas).put("columnasCajon", columnasCajon).put("tamanoDock", tamanoDock)
         .put("tamanoIcono", tamanoIcono).put("tamanoLetra", tamanoLetra)
         .put("conNombres", nombresInicio).put("nombresCajon", nombresCajon)
+        .put("puntos", puntos).put("numeroEnPunto", numeroEnPunto)
         .put("margen", margen).put("mostrarReloj", mostrarReloj).put("mostrarIndicador", mostrarIndicador)
         .put("ocultarBarraEstado", ocultarBarraEstado).put("fondoDock", fondoDock).put("bloqueado", bloqueado)
         .put("gestoAbajo", gestoAbajo.name).put("gestoArriba", gestoArriba.name).put("dobleToque", dobleToque.name)
@@ -185,6 +190,8 @@ data class Escritorio(
                 tamanoLetra = j.optInt("tamanoLetra", b.tamanoLetra).coerceIn(9, 16),
                 nombresInicio = j.optBoolean("conNombres", true),
                 nombresCajon = j.optBoolean("nombresCajon", true),
+                puntos = j.optBoolean("puntos", false),
+                numeroEnPunto = j.optBoolean("numeroEnPunto", true),
                 margen = j.optInt("margen", b.margen).coerceIn(0, 32),
                 mostrarReloj = j.optBoolean("mostrarReloj", true),
                 mostrarIndicador = j.optBoolean("mostrarIndicador", true),

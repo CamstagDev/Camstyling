@@ -70,6 +70,8 @@ Cada color va como `"#RRGGBB"` o, con transparencia, `"#AARRGGBB"`
 | `textoInicio` | Hora, fecha y nombres de las apps del inicio |
 | `dock` | Fondo del dock |
 | `cajon` | Fondo del cajón de apps |
+| `punto` | Punto de notificación de los íconos |
+| `sobrePunto` | Número dentro del punto |
 
 ### formas
 

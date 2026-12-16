@@ -48,6 +48,7 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
     private val lanzador = app.getSystemService(LauncherApps::class.java)
     private val usuarios = app.getSystemService(UserManager::class.java)
     private val tamanoIcono = (56 * app.resources.displayMetrics.density).toInt().coerceIn(96, 168)
+    private val propios = Personalizados(app)
 
     /** Todas, por nombre. */
     var apps by mutableStateOf<List<AppDeInicio>>(emptyList())
@@ -73,6 +74,12 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
     private var carga: Job? = null
 
     fun buscar(clave: String): AppDeInicio? = porClave[clave]
+
+    /** Después de cambiar el ícono o el nombre de una app: se vuelve a dibujar solo esa. */
+    fun redibujar(clave: String) {
+        porClave = porClave - clave
+        recargar()
+    }
 
     private val cambios = object : LauncherApps.Callback() {
         override fun onPackageRemoved(paquete: String, usuario: UserHandle) = recargar(paquete)
@@ -108,14 +115,15 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
                 val clave = clave(info.componentName, usuario)
                 // Reusar el ícono ya dibujado si la app no cambió.
                 val previa = anteriores[clave]
-                val etiqueta = info.label?.toString().orEmpty()
+                val etiqueta = propios.nombre(clave) ?: info.label?.toString().orEmpty()
                 if (previa != null && previa.etiqueta == etiqueta) return@mapNotNull previa
-                runCatching { AppDeInicio(clave, etiqueta, info.componentName, usuario, icono(info)) }.getOrNull()
+                runCatching { AppDeInicio(clave, etiqueta, info.componentName, usuario, icono(clave, info)) }.getOrNull()
             }
         }.sortedBy { it.etiqueta.lowercase() }
     }
 
-    private fun icono(info: LauncherActivityInfo): ImageBitmap {
+    private fun icono(clave: String, info: LauncherActivityInfo): ImageBitmap {
+        propios.leerIcono(clave, tamanoIcono)?.let { return it.asImageBitmap() }
         val delPaquete = iconos?.icono(info.componentName)?.let { app.packageManager.getUserBadgedIcon(it, info.user) }
         return (delPaquete ?: info.getBadgedIcon(0)).toBitmap(tamanoIcono, tamanoIcono).asImageBitmap()
     }

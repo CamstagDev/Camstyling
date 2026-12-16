@@ -74,6 +74,9 @@ data class Colores(
     val textoInicio: Color = Color.White,
     val dock: Color = Color(0x24FFFFFF),
     val cajon: Color = Color(0xF2101114),
+    /** El punto de notificación de los íconos y su número. */
+    val punto: Color = Color(0xFFFF5A5F),
+    val sobrePunto: Color = Color.White,
 ) {
     companion object {
         fun deJson(j: JSONObject, b: Colores) = Colores(
@@ -93,6 +96,8 @@ data class Colores(
             textoInicio = j.color("textoInicio", b.textoInicio),
             dock = j.color("dock", b.dock),
             cajon = j.color("cajon", b.cajon),
+            punto = j.color("punto", b.punto),
+            sobrePunto = j.color("sobrePunto", b.sobrePunto),
         )
     }
 }

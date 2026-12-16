@@ -10,6 +10,7 @@ import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import com.camstagdev.camstyling.adicionales.Carga
+import com.camstagdev.camstyling.lanzador.Puntos
 import com.camstagdev.camstyling.perfiles.Conexiones
 import com.camstagdev.camstyling.perfiles.Perfiles
 import com.camstagdev.camstyling.tonos.DatosDeAviso
@@ -41,6 +42,7 @@ class EscuchaNotificaciones : NotificationListenerService() {
     private val trabajo = Executors.newSingleThreadExecutor()
 
     override fun onNotificationPosted(aviso: StatusBarNotification, clasificacion: RankingMap?) {
+        recontar()
         if (aviso.packageName == packageName) return
         val notificacion = aviso.notification
 
@@ -121,6 +123,7 @@ class EscuchaNotificaciones : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(aviso: StatusBarNotification) {
+        recontar()
         yaAvisadas.remove(aviso.key)
         Recordatorio.cancelar(this, aviso.key)
     }
@@ -139,8 +142,29 @@ class EscuchaNotificaciones : NotificationListenerService() {
         enLaBarra().filter { DatosDeAviso.de(it).coincideCon(eleccion) }.forEach { posponer(it.key, hasta) }
     }
 
+    override fun onNotificationRankingUpdate(clasificacion: RankingMap?) = recontar()
+
+    /**
+     * Los puntos de los íconos del inicio: cuántas notificaciones tiene cada
+     * app en la barra (sin las fijas ni los resúmenes, y respetando si la app
+     * tiene apagados los puntos en Ajustes de Android).
+     */
+    fun recontar() {
+        if (!Puntos.encendidos) {
+            if (Puntos.cuentas.isNotEmpty()) Puntos.cuentas = emptyMap()
+            return
+        }
+        val clasificacion = runCatching { currentRanking }.getOrNull()
+        val r = Ranking()
+        Puntos.cuentas = enLaBarra()
+            .filter { clasificacion == null || !clasificacion.getRanking(it.key, r) || r.canShowBadge() }
+            .groupBy { it.packageName }
+            .mapValues { (_, lista) -> lista.sumOf { it.notification.number.takeIf { n -> n > 0 } ?: 1 } }
+    }
+
     override fun onListenerConnected() {
         activa = this
+        recontar()
         Carga.registrar(this)
         Conexiones.registrar(this)
     }
