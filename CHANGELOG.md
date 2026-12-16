@@ -6,6 +6,12 @@ la versión nueva.
 
 ## Sin publicar
 
+- Inicio: **arrastrar y soltar**. Mantén presionada una app o carpeta y
+  muévela: sobre otra app hace una carpeta, sobre una carpeta entra, en el
+  borde de otro ícono se pone antes o después, en un espacio vacío va al
+  final de la página y en el dock, al dock. Llévala al borde de la pantalla
+  para pasar de página (después de la última se crea una nueva). Si la
+  sueltas sin moverla, sale su menú. Con el inicio bloqueado no se mueve.
 - **Carpetas en el cajón de apps**, aparte de las del inicio: mantener
   presionada una app > "Meter en una carpeta del cajón". Van primero (por
   nombre) en los dos órdenes, y el buscador sigue encontrando las apps que

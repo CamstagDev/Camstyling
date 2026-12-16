@@ -79,6 +79,16 @@ import com.camstagdev.camstyling.temas.Temas
 import com.camstagdev.camstyling.temas.formaDeIcono
 import com.camstagdev.camstyling.temas.tipoDeLetra
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 /** Dónde está lo que se mantuvo presionado, para saber qué ofrecer en el menú. */
 sealed interface Objetivo {
@@ -106,6 +116,31 @@ fun PantallaLanzador(lanzador: Lanzador) {
     var panel by remember { mutableStateOf(false) }
     var buscar by remember { mutableStateOf(false) }
     val umbral = with(LocalDensity.current) { 80.dp.toPx() }
+    val arrastre = remember { Arrastre() }
+    val pasoArrastre = with(LocalDensity.current) { 12.dp.toPx() }
+    val bordeArrastre = with(LocalDensity.current) { 28.dp.toPx() }
+    var anchoPantalla by remember { mutableIntStateOf(0) }
+
+    // Arrastrando hasta un borde un rato, se pasa de página (y al pasar la última, se crea una).
+    LaunchedEffect(arrastre.moviendo) {
+        var enBorde = 0
+        while (arrastre.moviendo) {
+            delay(100)
+            val x = arrastre.posicion.x
+            val lado = when {
+                x < bordeArrastre -> -1
+                anchoPantalla > 0 && x > anchoPantalla - bordeArrastre -> 1
+                else -> 0
+            }
+            enBorde = if (lado == 0) 0 else enBorde + 1
+            if (enBorde >= 6) {
+                enBorde = 0
+                val destino = paginas.currentPage + lado
+                if (destino > lanzador.escritorio.paginas.lastIndex && destino >= 0) lanzador.cambiar(lanzador.escritorio.nuevaPagina())
+                if (destino >= 0) { delay(50); paginas.animateScrollToPage(destino.coerceAtMost(lanzador.escritorio.paginas.lastIndex)) }
+            }
+        }
+    }
 
     // Barra de estado escondida (aparece un rato al deslizar desde arriba).
     LaunchedEffect(escritorio.ocultarBarraEstado) {
@@ -148,6 +183,12 @@ fun PantallaLanzador(lanzador: Lanzador) {
     Box(
         Modifier
             .fillMaxSize()
+            .onSizeChanged { anchoPantalla = it.width }
+            .seguirArrastre(arrastre, pasoArrastre) { punto ->
+                val o = arrastre.origen ?: return@seguirArrastre
+                val (destino, modo) = arrastre.destino(punto, paginas.currentPage) ?: return@seguirArrastre
+                lanzador.cambiar(lanzador.escritorio.soltar(o, destino, modo, paginas.currentPage))
+            }
             .pointerInput(escritorio.gestoAbajo, escritorio.gestoArriba, escritorio.tecladoCajon) {
                 var recorrido = 0f
                 detectVerticalDragGestures(
@@ -167,6 +208,7 @@ fun PantallaLanzador(lanzador: Lanzador) {
                 Pagina(
                     lanzador = lanzador,
                     numero = numero,
+                    arrastre = arrastre.takeIf { !escritorio.bloqueado },
                     alMantenerFondo = { ajustes = true },
                     alDobleToque = { hacer(escritorio.dobleToque) },
                     alMantener = { if (!escritorio.bloqueado) menu = it },
@@ -174,7 +216,32 @@ fun PantallaLanzador(lanzador: Lanzador) {
                 )
             }
             if (escritorio.paginas.size > 1 && escritorio.mostrarIndicador) Indicador(escritorio.paginas.size, paginas.currentPage)
-            Dock(lanzador, alMantener = { if (!escritorio.bloqueado) menu = it }, alAbrirCarpeta = { carpeta = it })
+            Dock(
+                lanzador,
+                arrastre = arrastre.takeIf { !escritorio.bloqueado },
+                alMantener = { if (!escritorio.bloqueado) menu = it },
+                alAbrirCarpeta = { carpeta = it },
+            )
+        }
+
+        // Lo que se arrastra, bajo el dedo.
+        if (arrastre.moviendo) {
+            val lado = escritorio.tamanoIcono.dp
+            val medio = with(LocalDensity.current) { (lado / 2).toPx() }
+            Box(
+                Modifier
+                    .offset { IntOffset((arrastre.posicion.x - medio).roundToInt(), (arrastre.posicion.y - medio * 2).roundToInt()) }
+                    .size(lado),
+            ) {
+                when (val e = arrastre.elemento) {
+                    is Elemento.App -> catalogo.buscar(e.clave)?.let { Image(it.icono, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+                    is Elemento.Carpeta -> Box(
+                        Modifier.fillMaxSize().clip(RoundedCornerShape(percent = LocalTema.current.formas.carpeta))
+                            .background(e.color?.let { Color(it) } ?: LocalTema.current.colores.carpeta),
+                    )
+                    else -> Unit
+                }
+            }
         }
 
         AnimatedVisibility(cajon, enter = slideInVertically { it / 3 } + fadeIn(), exit = slideOutVertically { it / 3 } + fadeOut()) {
@@ -299,6 +366,7 @@ private fun filasDe(elementos: List<Elemento>, columnas: Int): List<Fila> {
 private fun Pagina(
     lanzador: Lanzador,
     numero: Int,
+    arrastre: Arrastre?,
     alMantenerFondo: () -> Unit,
     alDobleToque: () -> Unit,
     alMantener: (Objetivo) -> Unit,
@@ -307,6 +375,11 @@ private fun Pagina(
     val escritorio = lanzador.escritorio
     val catalogo = lanzador.catalogo
     val elementos = escritorio.paginas.getOrNull(numero).orEmpty()
+    val hapticos = LocalHapticFeedback.current
+    // Las celdas de esta página se vuelven a anotar al dibujarse.
+    DisposableEffect(numero, elementos.size) {
+        onDispose { arrastre?.celdas?.keys?.removeAll { it is Lugar.Pag && it.pagina == numero } }
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val celda = maxHeight / escritorio.filas
         // Detrás de todo: mantener presionado un espacio vacío abre los ajustes; doble toque, su gesto.
@@ -320,24 +393,41 @@ private fun Pagina(
                 when (fila) {
                     is Fila.DeWidget -> VistaDeWidget(
                         lanzador, fila.widget,
-                        Modifier.fillMaxWidth().height(celda * fila.widget.filas.coerceAtMost(escritorio.filas)),
+                        Modifier.fillMaxWidth().height(celda * fila.widget.filas.coerceAtMost(escritorio.filas)).onGloballyPositioned {
+                            arrastre?.celdas?.set(Lugar.Pag(numero, fila.indice), it.boundsInRoot())
+                        },
                     )
                     is Fila.Celdas -> Row(Modifier.fillMaxWidth().height(celda), verticalAlignment = Alignment.CenterVertically) {
                         fila.elementos.forEach { (i, e) ->
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            val lugar = Lugar.Pag(numero, i)
+                            val arrastrado = arrastre?.moviendo == true && arrastre.origen == lugar
+                            Box(
+                                Modifier.weight(1f).alpha(if (arrastrado) 0.3f else 1f).onGloballyPositioned {
+                                    arrastre?.celdas?.set(lugar, it.boundsInRoot())
+                                },
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 when (e) {
                                     is Elemento.App -> catalogo.buscar(e.clave)?.takeIf { e.clave !in escritorio.ocultas }?.let { app ->
+                                        val alTocar = { lanzador.abrir(app) }
+                                        val alMantenerla = { alMantener(Objetivo.EnPagina(numero, i)) }
                                         IconoApp(
                                             app, escritorio,
-                                            alTocar = { lanzador.abrir(app) },
-                                            alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
+                                            alTocar = alTocar,
+                                            alMantener = alMantenerla,
+                                            gestos = Modifier.gestosDeCelda(lugar to e, hapticos, alTocar, alMantenerla, arrastre, lugar, e),
                                         )
                                     }
-                                    is Elemento.Carpeta -> IconoCarpeta(
-                                        lanzador, e, escritorio,
-                                        alTocar = { alAbrirCarpeta(e.id) },
-                                        alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
-                                    )
+                                    is Elemento.Carpeta -> {
+                                        val alTocar = { alAbrirCarpeta(e.id) }
+                                        val alMantenerla = { alMantener(Objetivo.EnPagina(numero, i)) }
+                                        IconoCarpeta(
+                                            lanzador, e, escritorio,
+                                            alTocar = alTocar,
+                                            alMantener = alMantenerla,
+                                            gestos = Modifier.gestosDeCelda(lugar to e, hapticos, alTocar, alMantenerla, arrastre, lugar, e),
+                                        )
+                                    }
                                     is Elemento.Widget -> Unit
                                 }
                             }
@@ -377,7 +467,15 @@ private fun VistaDeWidget(lanzador: Lanzador, e: Elemento.Widget, modifier: Modi
 }
 
 @Composable
-fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMantener: () -> Unit, colorTexto: Color? = null) {
+fun IconoApp(
+    app: AppDeInicio,
+    escritorio: Escritorio,
+    alTocar: () -> Unit,
+    alMantener: () -> Unit,
+    colorTexto: Color? = null,
+    /** Si se da, reemplaza al toque y al mantener de siempre (para arrastrar). */
+    gestos: Modifier? = null,
+) {
     val tema = LocalTema.current
     val forma = remember(tema.iconos.forma) { formaDeIcono(tema.iconos.forma) }
     Column(
@@ -385,7 +483,7 @@ fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMa
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = alTocar, onLongClick = alMantener)
+            .then(gestos ?: Modifier.combinedClickable(onClick = alTocar, onLongClick = alMantener))
             .padding(vertical = 10.dp, horizontal = 2.dp),
     ) {
         Box {
@@ -438,7 +536,15 @@ private fun Punto(cuantas: Int, escritorio: Escritorio, modifier: Modifier) {
  * del tema (formas.carpeta).
  */
 @Composable
-fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, escritorio: Escritorio, alTocar: () -> Unit, alMantener: () -> Unit, colorTexto: Color? = null) {
+fun IconoCarpeta(
+    lanzador: Lanzador,
+    carpeta: Elemento.Carpeta,
+    escritorio: Escritorio,
+    alTocar: () -> Unit,
+    alMantener: () -> Unit,
+    colorTexto: Color? = null,
+    gestos: Modifier? = null,
+) {
     val tema = LocalTema.current
     val apps = carpeta.claves.filter { it !in escritorio.ocultas }.mapNotNull { lanzador.catalogo.buscar(it) }.take(4)
     val propio = iconoDeCarpeta(lanzador, carpeta.id)
@@ -447,7 +553,7 @@ fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, escritorio: Escr
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = alTocar, onLongClick = alMantener)
+            .then(gestos ?: Modifier.combinedClickable(onClick = alTocar, onLongClick = alMantener))
             .padding(vertical = 10.dp, horizontal = 2.dp),
     ) {
         val lado = escritorio.tamanoIcono.dp
@@ -501,8 +607,12 @@ private fun Indicador(total: Int, actual: Int) {
 }
 
 @Composable
-private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit, alAbrirCarpeta: (String) -> Unit) {
+private fun Dock(lanzador: Lanzador, arrastre: Arrastre?, alMantener: (Objetivo) -> Unit, alAbrirCarpeta: (String) -> Unit) {
     val escritorio = lanzador.escritorio
+    val hapticos = LocalHapticFeedback.current
+    DisposableEffect(escritorio.dock.size) {
+        onDispose { arrastre?.celdas?.keys?.removeAll { it is Lugar.Dock } }
+    }
     val elementos = escritorio.dock.take(escritorio.tamanoDock).withIndex().filter { (_, e) ->
         when (e) {
             is Elemento.App -> e.clave !in escritorio.ocultas && lanzador.catalogo.buscar(e.clave) != null
@@ -511,12 +621,17 @@ private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit, alAbrirCarp
         }
     }
     if (elementos.isEmpty()) {
-        Spacer(Modifier.height(16.dp))
+        // Vacío: un lugar donde soltar mientras se arrastra.
+        Spacer(
+            Modifier.fillMaxWidth().height(if (arrastre?.moviendo == true) escritorio.tamanoIcono.dp + 24.dp else 16.dp)
+                .onGloballyPositioned { arrastre?.zonaDock = it.boundsInRoot() },
+        )
         return
     }
     Row(
         Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { arrastre?.zonaDock = it.boundsInRoot() }
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(LocalTema.current.formas.dock.dp))
             .background(if (escritorio.fondoDock) LocalTema.current.colores.dock else Color.Transparent)
@@ -525,16 +640,26 @@ private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit, alAbrirCarp
     ) {
         val sinNombres = escritorio.copy(nombresInicio = false)
         elementos.forEach { (i, e) ->
-            Box(Modifier.weight(1f)) {
+            val lugar = Lugar.Dock(i)
+            val arrastrado = arrastre?.moviendo == true && arrastre.origen == lugar
+            Box(Modifier.weight(1f).alpha(if (arrastrado) 0.3f else 1f).onGloballyPositioned { arrastre?.celdas?.set(lugar, it.boundsInRoot()) }) {
                 when (e) {
                     is Elemento.App -> lanzador.catalogo.buscar(e.clave)?.let { app ->
-                        IconoApp(app, sinNombres, alTocar = { lanzador.abrir(app) }, alMantener = { alMantener(Objetivo.EnDock(i)) })
+                        val alTocar = { lanzador.abrir(app) }
+                        val alMantenerla = { alMantener(Objetivo.EnDock(i)) }
+                        IconoApp(
+                            app, sinNombres, alTocar = alTocar, alMantener = alMantenerla,
+                            gestos = Modifier.gestosDeCelda(lugar to e, hapticos, alTocar, alMantenerla, arrastre, lugar, e),
+                        )
                     }
-                    is Elemento.Carpeta -> IconoCarpeta(
-                        lanzador, e, sinNombres,
-                        alTocar = { alAbrirCarpeta(e.id) },
-                        alMantener = { alMantener(Objetivo.EnDock(i)) },
-                    )
+                    is Elemento.Carpeta -> {
+                        val alTocar = { alAbrirCarpeta(e.id) }
+                        val alMantenerla = { alMantener(Objetivo.EnDock(i)) }
+                        IconoCarpeta(
+                            lanzador, e, sinNombres, alTocar = alTocar, alMantener = alMantenerla,
+                            gestos = Modifier.gestosDeCelda(lugar to e, hapticos, alTocar, alMantenerla, arrastre, lugar, e),
+                        )
+                    }
                     is Elemento.Widget -> Unit
                 }
             }
