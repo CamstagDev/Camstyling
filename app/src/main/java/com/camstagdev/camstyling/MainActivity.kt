@@ -17,7 +17,9 @@ import com.camstagdev.camstyling.perfiles.PantallaPerfiles
 import com.camstagdev.camstyling.privacidad.PantallaOcultas
 import com.camstagdev.camstyling.temas.PantallaTemas
 import com.camstagdev.camstyling.tonos.PantallaTonos
+import com.camstagdev.camstyling.ui.Bienvenida
 import com.camstagdev.camstyling.ui.Modulo
+import com.camstagdev.camstyling.ui.PantallaBienvenida
 import com.camstagdev.camstyling.ui.PantallaInicio
 import com.camstagdev.camstyling.ui.TemaCamstyling
 import com.camstagdev.camstyling.vibracion.PantallaVibracion
@@ -35,8 +37,13 @@ class MainActivity : ComponentActivity() {
                 // El inicio puede abrir directo un módulo (por ejemplo, Fondos).
                 val pedido = intent.getStringExtra(EXTRA_MODULO)?.let { n -> Modulo.entries.firstOrNull { it.name == n } }
                 var abierto by rememberSaveable { mutableStateOf(pedido) }
-                when (abierto) {
-                    null -> PantallaInicio(vecesAlFrente = vecesAlFrente, alAbrir = { abierto = it })
+                // La primera vez (o desde "Guía de inicio"): la bienvenida con los permisos en orden.
+                var guia by rememberSaveable { mutableStateOf(pedido == null && !Bienvenida.vista(this)) }
+                if (guia) {
+                    BackHandler { guia = false }
+                    PantallaBienvenida(vecesAlFrente = vecesAlFrente, alTerminar = { guia = false })
+                } else when (abierto) {
+                    null -> PantallaInicio(vecesAlFrente = vecesAlFrente, alAbrir = { abierto = it }, alGuia = { guia = true })
                     Modulo.TONOS -> {
                         BackHandler { abierto = null }
                         PantallaTonos(vecesAlFrente = vecesAlFrente, alVolver = { abierto = null })

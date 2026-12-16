@@ -158,6 +158,7 @@ fun PantallaLanzador(lanzador: Lanzador) {
     ) {
         Column(Modifier.fillMaxSize().margenesDeInicio(escritorio.margen.dp)) {
             if (escritorio.mostrarReloj) Reloj() else Spacer(Modifier.height(16.dp))
+            if (escritorio.vistazo) DeUnVistazo(lanzador, conFecha = !escritorio.mostrarReloj)
             HorizontalPager(state = paginas, modifier = Modifier.weight(1f).fillMaxWidth()) { numero ->
                 Pagina(
                     lanzador = lanzador,

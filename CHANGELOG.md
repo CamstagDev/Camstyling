@@ -6,6 +6,19 @@ la versión nueva.
 
 ## Sin publicar
 
+- Inicio: **búsqueda más útil**, toda sin internet. El buscador del cajón
+  también calcula ("12*3+4", "15% de 80"), convierte unidades ("10 km a
+  mi", "30 c a f", "2 gb a mb", "5 lb en kg"), abre ajustes del teléfono
+  (Wi-Fi, batería, pantalla...) y busca contactos (si se prende y se da el
+  permiso). Cada cosa se prende o apaga en los ajustes del inicio.
+- Inicio: **De un vistazo** bajo la hora: la próxima alarma y, si quieres,
+  el próximo evento del calendario de hoy o mañana (pide el permiso de
+  calendario solo al prenderlo). Usa la letra y los colores del tema; se
+  lee al volver al inicio, sin nada en segundo plano. Apagado por defecto.
+- **Bienvenida** la primera vez: pide en orden usar Camstyling como inicio,
+  el acceso a notificaciones, las notificaciones propias, el panel en
+  Accesibilidad, No molestar, cambiar tonos y contactos. Cada paso se puede
+  saltar y la guía se vuelve a abrir desde Camstyling > "Guía de inicio".
 - Inicio: **puntos de notificación** en los íconos (y en las carpetas),
   con el número o solo el punto. Se prenden en los ajustes del inicio, usan
   el acceso a notificaciones que ya existe y respetan si una app tiene los

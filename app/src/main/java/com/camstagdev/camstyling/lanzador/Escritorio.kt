@@ -80,6 +80,15 @@ data class Escritorio(
     // Cajón
     val ordenCajon: OrdenCajon = OrdenCajon.NOMBRE,
     val tecladoCajon: Boolean = false,
+    // Búsqueda (todo sin internet)
+    val calculadora: Boolean = true,
+    val buscarAjustes: Boolean = true,
+    /** Necesita el permiso de contactos. */
+    val buscarContactos: Boolean = false,
+    // De un vistazo (arriba del inicio)
+    val vistazo: Boolean = false,
+    /** El próximo evento del calendario (necesita el permiso de calendario). */
+    val vistazoCalendario: Boolean = false,
     /** Si ya se armó el inicio la primera vez. */
     val armado: Boolean = false,
 ) {
@@ -158,6 +167,8 @@ data class Escritorio(
         .put("ocultarBarraEstado", ocultarBarraEstado).put("fondoDock", fondoDock).put("bloqueado", bloqueado)
         .put("gestoAbajo", gestoAbajo.name).put("gestoArriba", gestoArriba.name).put("dobleToque", dobleToque.name)
         .put("ordenCajon", ordenCajon.name).put("tecladoCajon", tecladoCajon)
+        .put("calculadora", calculadora).put("buscarAjustes", buscarAjustes).put("buscarContactos", buscarContactos)
+        .put("vistazo", vistazo).put("vistazoCalendario", vistazoCalendario)
         .put("armado", armado)
 
     companion object {
@@ -203,6 +214,11 @@ data class Escritorio(
                 dobleToque = accion("dobleToque", b.dobleToque),
                 ordenCajon = runCatching { OrdenCajon.valueOf(j.optString("ordenCajon")) }.getOrDefault(OrdenCajon.NOMBRE),
                 tecladoCajon = j.optBoolean("tecladoCajon", false),
+                calculadora = j.optBoolean("calculadora", true),
+                buscarAjustes = j.optBoolean("buscarAjustes", true),
+                buscarContactos = j.optBoolean("buscarContactos", false),
+                vistazo = j.optBoolean("vistazo", false),
+                vistazoCalendario = j.optBoolean("vistazoCalendario", false),
                 armado = j.optBoolean("armado", false),
             )
         }

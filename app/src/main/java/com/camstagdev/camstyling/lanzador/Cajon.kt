@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -22,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,11 +35,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.temas.LocalTema
-import java.text.Normalizer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** Todas las apps por nombre, con buscador. Se abre deslizando hacia arriba. */
 @Composable
@@ -49,6 +56,19 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
     LaunchedEffect(conTeclado) { if (conTeclado) runCatching { foco.requestFocus() } }
 
     val texto = sinAcentos(busqueda.trim())
+    // Lo que no son apps: cuentas y conversiones, ajustes y contactos (los contactos, sin trabar el teclado).
+    val contexto = LocalContext.current
+    val contactos by produceState(emptyList<Resultado>(), busqueda, escritorio.buscarContactos) {
+        value = emptyList()
+        if (!escritorio.buscarContactos || busqueda.isBlank()) return@produceState
+        delay(250)
+        value = withContext(Dispatchers.IO) { Busqueda.contactos(contexto, busqueda) }
+    }
+    val otros = if (busqueda.isBlank()) emptyList() else buildList {
+        if (escritorio.calculadora) Busqueda.calculo(busqueda)?.let { add(it) }
+        addAll(contactos)
+        if (escritorio.buscarAjustes) addAll(Busqueda.ajustes(busqueda))
+    }
     val usos = lanzador.usos
     val visibles = catalogo.apps.filter { app ->
         app.clave !in escritorio.ocultas && (texto.isEmpty() || sinAcentos(app.etiqueta).contains(texto, ignoreCase = true))
@@ -80,10 +100,13 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
         }
         OutlinedTextField(
             busqueda, { busqueda = it },
-            placeholder = { Text("Buscar apps") },
+            placeholder = { Text(if (escritorio.buscarContactos) "Buscar apps, contactos, ajustes o calcular" else "Buscar apps, ajustes o calcular") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { visibles.firstOrNull()?.let { abrir(it) } }),
+            keyboardActions = KeyboardActions(onGo = {
+                val app = visibles.firstOrNull()
+                if (app != null) abrir(app) else otros.firstOrNull()?.let { it.accion(lanzador); alCerrar() }
+            }),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 focusedBorderColor = Color.White.copy(alpha = 0.6f), unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
@@ -94,13 +117,20 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
             columns = GridCells.Fixed(escritorio.columnasCajon),
             modifier = Modifier.weight(1f).padding(top = 8.dp),
         ) {
+            // Una cuenta va primero; contactos y ajustes, después de las apps.
+            val calculo = otros.firstOrNull()?.takeIf { it.icono == Icons.Outlined.Calculate }
+            if (calculo != null) {
+                item(key = "calculo", span = { GridItemSpan(maxLineSpan) }) { FilaResultado(calculo) { calculo.accion(lanzador) } }
+            }
             items(visibles, key = { it.clave }) { app ->
                 IconoApp(app, comoSeVe, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })
+            }
+            otros.filter { it !== calculo }.forEachIndexed { i, r ->
+                item(key = "otro$i", span = { GridItemSpan(maxLineSpan) }) { FilaResultado(r) { r.accion(lanzador); alCerrar() } }
             }
         }
     }
 }
 
 /** "Cámara" encuentra "Camara": se comparan sin tildes. */
-private fun sinAcentos(texto: String): String =
-    Normalizer.normalize(texto, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+private fun sinAcentos(texto: String): String = Busqueda.sinAcentos(texto)
