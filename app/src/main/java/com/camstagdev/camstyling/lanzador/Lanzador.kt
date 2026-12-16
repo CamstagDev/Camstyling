@@ -1,0 +1,180 @@
+package com.camstagdev.camstyling.lanzador
+
+import android.app.Activity
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.camstagdev.camstyling.MainActivity
+import com.camstagdev.camstyling.ui.Modulo
+import com.camstagdev.camstyling.ui.TemaCamstyling
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+
+/**
+ * La pantalla de inicio de Camstyling. Es la actividad que Android abre con
+ * el botón (o el gesto) de inicio cuando se elige Camstyling como app de
+ * inicio. Los módulos de siempre siguen en MainActivity ("Ajustes de
+ * Camstyling").
+ */
+class Lanzador : ComponentActivity() {
+
+    private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    lateinit var catalogo: Catalogo
+        private set
+    lateinit var widgets: Widgets
+        private set
+    private lateinit var almacen: AlmacenEscritorio
+
+    var escritorio by mutableStateOf(Escritorio.NUEVO)
+        private set
+
+    /** Sube cada vez que se toca "inicio" estando ya en el inicio: cierra todo y vuelve a la primera página. */
+    var vueltasAlInicio by mutableIntStateOf(0)
+        private set
+
+    /** Sube cada vez que el inicio vuelve a verse (para releer permisos y si es el inicio elegido). */
+    var vecesAlFrente by mutableIntStateOf(0)
+        private set
+
+    /** El widget que se mantuvo presionado, para preguntar si se quita. */
+    var widgetMantenido by mutableStateOf<Int?>(null)
+
+    private var widgetPendiente: Pair<Int, AppWidgetProviderInfo>? = null
+
+    private val vincularWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val (id, info) = widgetPendiente ?: return@registerForActivityResult
+        if (r.resultCode == Activity.RESULT_OK) configurarWidget(id, info) else cancelarWidget(id)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        almacen = AlmacenEscritorio(this)
+        escritorio = almacen.leer()
+        catalogo = Catalogo(this, alcance)
+        widgets = Widgets(this)
+        widgets.alMantener = { widgetMantenido = it }
+        catalogo.empezar()
+        setContent { TemaCamstyling { PantallaLanzador(this) } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        widgets.empezar()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vecesAlFrente++
+    }
+
+    override fun onStop() {
+        widgets.terminar()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        catalogo.terminar()
+        alcance.cancel()
+        super.onDestroy()
+    }
+
+    override fun onNewIntent(intento: Intent) {
+        super.onNewIntent(intento)
+        if (intento.action == Intent.ACTION_MAIN) vueltasAlInicio++
+    }
+
+    fun cambiar(nuevo: Escritorio) {
+        escritorio = nuevo
+        almacen.guardar(nuevo)
+    }
+
+    /** La primera vez: un dock con teléfono, mensajes, navegador, cámara y galería, y los ajustes en la primera página. */
+    fun armarSiHaceFalta() {
+        if (escritorio.armado || !catalogo.cargado) return
+        val dock = listOfNotNull(
+            catalogo.porAccion(Intent(Intent.ACTION_DIAL)),
+            catalogo.porCategoria(Intent.CATEGORY_APP_MESSAGING),
+            catalogo.porCategoria(Intent.CATEGORY_APP_BROWSER),
+            catalogo.porAccion(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)),
+            catalogo.porCategoria(Intent.CATEGORY_APP_GALLERY),
+        ).map { it.clave }.distinct().take(Escritorio.MAXIMO_DOCK)
+        val propia = catalogo.apps.firstOrNull { it.paquete == packageName }
+        val primera = listOfNotNull(propia).map { Elemento.App(it.clave) }
+        cambiar(escritorio.copy(dock = dock, paginas = listOf(primera), armado = true))
+    }
+
+    fun abrirAjustes(modulo: Modulo? = null) {
+        startActivity(Intent(this, MainActivity::class.java).apply { if (modulo != null) putExtra(MainActivity.EXTRA_MODULO, modulo.name) })
+    }
+
+    /** Paso 1 al agregar un widget: pedir permiso para ponerlo (Android pregunta solo la primera vez por app). */
+    fun agregarWidget(info: AppWidgetProviderInfo) {
+        val id = widgets.host.allocateAppWidgetId()
+        widgetPendiente = id to info
+        if (widgets.gestor.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)) {
+            configurarWidget(id, info)
+        } else {
+            vincularWidget.launch(
+                Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile),
+            )
+        }
+    }
+
+    /** Paso 2: si el widget tiene su pantalla de configuración, abrirla. */
+    private fun configurarWidget(id: Int, info: AppWidgetProviderInfo) {
+        if (info.configure == null) {
+            ponerWidget(id, info)
+            return
+        }
+        widgetPendiente = id to info
+        val abierto = runCatching {
+            widgets.host.startAppWidgetConfigureActivityForResult(this, id, 0, PEDIDO_CONFIGURAR, null)
+        }.isSuccess
+        if (!abierto) ponerWidget(id, info)
+    }
+
+    @Deprecated("Solo para la configuración de widgets, que usa requestCode.")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(pedido: Int, resultado: Int, datos: Intent?) {
+        super.onActivityResult(pedido, resultado, datos)
+        if (pedido != PEDIDO_CONFIGURAR) return
+        val (id, info) = widgetPendiente ?: return
+        if (resultado == Activity.RESULT_OK) ponerWidget(id, info) else cancelarWidget(id)
+    }
+
+    private fun ponerWidget(id: Int, info: AppWidgetProviderInfo) {
+        widgetPendiente = null
+        cambiar(escritorio.agregar(Elemento.Widget(id, widgets.filas(info))))
+    }
+
+    private fun cancelarWidget(id: Int) {
+        widgetPendiente = null
+        widgets.borrar(id)
+    }
+
+    private companion object {
+        const val PEDIDO_CONFIGURAR = 71
+    }
+}

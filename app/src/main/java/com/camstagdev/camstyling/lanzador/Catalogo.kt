@@ -1,0 +1,161 @@
+package com.camstagdev.camstyling.lanzador
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
+import android.graphics.Rect
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Una app que se puede abrir desde el inicio. [clave] la identifica aunque
+ * haya perfiles de trabajo: "componente#número de usuario".
+ */
+class AppDeInicio(
+    val clave: String,
+    val etiqueta: String,
+    val componente: ComponentName,
+    val usuario: UserHandle,
+    val icono: ImageBitmap,
+) {
+    val paquete: String get() = componente.packageName
+}
+
+/**
+ * Las apps con ícono de todos los perfiles del teléfono (personal y de
+ * trabajo), leídas con LauncherApps. Android avisa cuando se instala, se
+ * actualiza o se borra una; no se revisa nada en segundo plano.
+ */
+class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
+
+    private val app = contexto.applicationContext
+    private val lanzador = app.getSystemService(LauncherApps::class.java)
+    private val usuarios = app.getSystemService(UserManager::class.java)
+    private val tamanoIcono = (56 * app.resources.displayMetrics.density).toInt().coerceIn(96, 168)
+
+    /** Todas, por nombre. */
+    var apps by mutableStateOf<List<AppDeInicio>>(emptyList())
+        private set
+
+    var cargado by mutableStateOf(false)
+        private set
+
+    private var porClave: Map<String, AppDeInicio> = emptyMap()
+    private var carga: Job? = null
+
+    fun buscar(clave: String): AppDeInicio? = porClave[clave]
+
+    private val cambios = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(paquete: String, usuario: UserHandle) = recargar(paquete)
+        override fun onPackageAdded(paquete: String, usuario: UserHandle) = recargar(paquete)
+        override fun onPackageChanged(paquete: String, usuario: UserHandle) = recargar(paquete)
+        override fun onPackagesAvailable(paquetes: Array<out String>, usuario: UserHandle, reemplazando: Boolean) = recargar(*paquetes)
+        override fun onPackagesUnavailable(paquetes: Array<out String>, usuario: UserHandle, reemplazando: Boolean) = recargar(*paquetes)
+    }
+
+    fun empezar() {
+        lanzador.registerCallback(cambios)
+        recargar()
+    }
+
+    fun terminar() = runCatching { lanzador.unregisterCallback(cambios) }
+
+    /** Vuelve a leer; los íconos de [cambiados] se dibujan de nuevo (los demás se reusan). */
+    fun recargar(vararg cambiados: String) {
+        if (cambiados.isNotEmpty()) porClave = porClave.filterValues { it.paquete !in cambiados }
+        carga?.cancel()
+        carga = alcance.launch {
+            val lista = withContext(Dispatchers.Default) { leer() }
+            porClave = lista.associateBy { it.clave }
+            apps = lista
+            cargado = true
+        }
+    }
+
+    private fun leer(): List<AppDeInicio> {
+        val anteriores = porClave
+        return usuarios.userProfiles.flatMap { usuario ->
+            runCatching { lanzador.getActivityList(null, usuario) }.getOrDefault(emptyList()).mapNotNull { info ->
+                val clave = clave(info.componentName, usuario)
+                // Reusar el ícono ya dibujado si la app no cambió.
+                val previa = anteriores[clave]
+                val etiqueta = info.label?.toString().orEmpty()
+                if (previa != null && previa.etiqueta == etiqueta) return@mapNotNull previa
+                runCatching { AppDeInicio(clave, etiqueta, info.componentName, usuario, icono(info)) }.getOrNull()
+            }
+        }.sortedBy { it.etiqueta.lowercase() }
+    }
+
+    private fun icono(info: LauncherActivityInfo): ImageBitmap =
+        info.getBadgedIcon(0).toBitmap(tamanoIcono, tamanoIcono).asImageBitmap()
+
+    fun clave(componente: ComponentName, usuario: UserHandle): String =
+        "${componente.flattenToString()}#${usuarios.getSerialNumberForUser(usuario)}"
+
+    fun abrir(app: AppDeInicio, desde: Rect? = null) = runCatching {
+        lanzador.startMainActivity(app.componente, app.usuario, desde, null)
+    }
+
+    fun abrirInfo(app: AppDeInicio) = runCatching {
+        lanzador.startAppDetailsActivity(app.componente, app.usuario, null, null)
+    }
+
+    /** Desinstalar (Android pregunta antes). */
+    fun desinstalar(contexto: Context, app: AppDeInicio) = runCatching {
+        contexto.startActivity(
+            Intent(Intent.ACTION_DELETE, android.net.Uri.fromParts("package", app.paquete, null))
+                .putExtra(Intent.EXTRA_USER, app.usuario)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    /** Los atajos de la app (solo si Camstyling es el inicio elegido; si no, Android no los da). */
+    fun atajos(app: AppDeInicio): List<ShortcutInfo> {
+        if (!lanzador.hasShortcutHostPermission()) return emptyList()
+        val consulta = LauncherApps.ShortcutQuery()
+            .setPackage(app.paquete)
+            .setActivity(app.componente)
+            .setQueryFlags(
+                LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                    LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
+            )
+        return runCatching { lanzador.getShortcuts(consulta, app.usuario).orEmpty() }.getOrDefault(emptyList())
+            .sortedBy { it.rank }.take(5)
+    }
+
+    fun abrirAtajo(atajo: ShortcutInfo) = runCatching {
+        lanzador.startShortcut(atajo.`package`, atajo.id, null, null, atajo.userHandle)
+    }
+
+    /** La primera app que responde a una categoría ("teléfono", "cámara"...), para armar el dock la primera vez. */
+    fun porCategoria(categoria: String): AppDeInicio? = porAccion(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, categoria))
+
+    /** La app que abre ese intento; si hay varias sin elegir, la primera de ellas. */
+    fun porAccion(intento: Intent): AppDeInicio? {
+        val pm = app.packageManager
+        val elegido = pm.resolveActivity(intento, 0)?.activityInfo?.packageName
+        val paquetes = if (elegido != null && elegido != "android") {
+            listOf(elegido)
+        } else {
+            pm.queryIntentActivities(intento, 0).map { it.activityInfo.packageName }
+        }
+        val propio = Process.myUserHandle()
+        return paquetes.firstNotNullOfOrNull { p -> apps.firstOrNull { it.paquete == p && it.usuario == propio } }
+    }
+}

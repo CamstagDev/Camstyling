@@ -39,6 +39,17 @@
     <!-- Poner el fondo de pantalla. Android lo da solo, sin preguntar. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
 
+    <!-- Inicio: bajar la barra de notificaciones con un gesto (se da solo, sin preguntar). -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
+    <!-- Inicio: desinstalar una app desde su menú (Android pregunta antes de borrar). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- Inicio: ver todas las apps y sus widgets, como cualquier app de inicio. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
     <!-- Ver las apps con ícono, para elegir a cuál ponerle vibración. -->
     <queries>
         <intent>
@@ -61,6 +72,29 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- La pantalla de inicio (launcher). Se elige en Ajustes > Apps > App de inicio, o desde Camstyling. -->
+        <activity
+            android:name=".lanzador.Lanzador"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="Inicio Camstyling"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:resumeWhilePausing="true"
+            android:screenOrientation="nosensor"
+            android:stateNotNeeded="true"
+            android:taskAffinity=""
+            android:theme="@style/Tema.Camstyling.Inicio"
+            android:windowSoftInputMode="adjustResize"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
