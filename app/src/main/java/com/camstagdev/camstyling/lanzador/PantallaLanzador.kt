@@ -5,6 +5,7 @@ package com.camstagdev.camstyling.lanzador
 import android.content.Intent
 import android.provider.AlarmClock
 import android.view.Gravity
+import android.widget.Toast
 import android.widget.LinearLayout
 import android.widget.TextClock
 import androidx.activity.compose.BackHandler
@@ -21,6 +22,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -64,6 +66,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import com.camstagdev.camstyling.panel.ServicioPanel
 import com.camstagdev.camstyling.panel.PanelRapido
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.temas.Temas
@@ -92,7 +98,21 @@ fun PantallaLanzador(lanzador: Lanzador) {
     var eligiendoWidget by remember { mutableStateOf(false) }
     var ajustes by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf(false) }
+    var buscar by remember { mutableStateOf(false) }
     val umbral = with(LocalDensity.current) { 80.dp.toPx() }
+
+    // Barra de estado escondida (aparece un rato al deslizar desde arriba).
+    LaunchedEffect(escritorio.ocultarBarraEstado) {
+        val ventana = lanzador.window
+        WindowCompat.getInsetsController(ventana, ventana.decorView).apply {
+            if (escritorio.ocultarBarraEstado) {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.statusBars())
+            } else {
+                show(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+    }
 
     LaunchedEffect(catalogo.cargado) { lanzador.armarSiHaceFalta() }
     // El paquete de íconos del tema (o el elegido aparte en Temas).
@@ -105,47 +125,54 @@ fun PantallaLanzador(lanzador: Lanzador) {
     // El inicio nunca se cierra con "atrás".
     BackHandler {}
 
-    fun gestoAbajo() {
-        when (escritorio.gestoAbajo) {
-            GestoAbajo.PANEL -> panel = true
-            GestoAbajo.NOTIFICACIONES -> SistemaDeInicio.bajarNotificaciones(lanzador)
-            GestoAbajo.NADA -> Unit
+    fun hacer(accion: Accion) {
+        when (accion) {
+            Accion.PANEL -> panel = true
+            Accion.CAJON -> { buscar = escritorio.tecladoCajon; cajon = true }
+            Accion.BUSCAR -> { buscar = true; cajon = true }
+            Accion.NOTIFICACIONES -> SistemaDeInicio.bajarNotificaciones(lanzador)
+            Accion.AJUSTES_RAPIDOS -> SistemaDeInicio.bajarAjustesRapidos(lanzador)
+            Accion.BLOQUEAR -> if (!ServicioPanel.bloquear()) {
+                Toast.makeText(lanzador, "Para bloquear con un gesto, prende Camstyling en Ajustes > Accesibilidad.", Toast.LENGTH_LONG).show()
+            }
+            Accion.NADA -> Unit
         }
     }
 
     Box(
         Modifier
             .fillMaxSize()
-            .pointerInput(escritorio.gestoAbajo) {
+            .pointerInput(escritorio.gestoAbajo, escritorio.gestoArriba, escritorio.tecladoCajon) {
                 var recorrido = 0f
                 detectVerticalDragGestures(
                     onDragStart = { recorrido = 0f },
                     onVerticalDrag = { _, paso -> recorrido += paso },
                     onDragEnd = {
-                        if (recorrido < -umbral) cajon = true
-                        else if (recorrido > umbral) gestoAbajo()
+                        if (recorrido < -umbral) hacer(escritorio.gestoArriba)
+                        else if (recorrido > umbral) hacer(escritorio.gestoAbajo)
                     },
                 )
             },
     ) {
-        Column(Modifier.fillMaxSize().margenesDeInicio()) {
-            Reloj()
+        Column(Modifier.fillMaxSize().margenesDeInicio(escritorio.margen.dp)) {
+            if (escritorio.mostrarReloj) Reloj() else Spacer(Modifier.height(16.dp))
             HorizontalPager(state = paginas, modifier = Modifier.weight(1f).fillMaxWidth()) { numero ->
                 Pagina(
                     lanzador = lanzador,
                     numero = numero,
                     alMantenerFondo = { ajustes = true },
-                    alMantener = { menu = it },
+                    alDobleToque = { hacer(escritorio.dobleToque) },
+                    alMantener = { if (!escritorio.bloqueado) menu = it },
                     alAbrirCarpeta = { carpeta = numero to it },
                 )
             }
-            if (escritorio.paginas.size > 1) Indicador(escritorio.paginas.size, paginas.currentPage)
-            Dock(lanzador, alMantener = { menu = it })
+            if (escritorio.paginas.size > 1 && escritorio.mostrarIndicador) Indicador(escritorio.paginas.size, paginas.currentPage)
+            Dock(lanzador, alMantener = { if (!escritorio.bloqueado) menu = it })
         }
 
         AnimatedVisibility(cajon, enter = slideInVertically { it / 3 } + fadeIn(), exit = slideOutVertically { it / 3 } + fadeOut()) {
             BackHandler { cajon = false }
-            Cajon(lanzador, alCerrar = { cajon = false }, alMantener = { menu = it })
+            Cajon(lanzador, conTeclado = buscar, alCerrar = { cajon = false }, alMantener = { menu = it })
         }
         AnimatedVisibility(panel, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
             BackHandler { panel = false }
@@ -162,8 +189,10 @@ fun PantallaLanzador(lanzador: Lanzador) {
         else DialogoCarpeta(lanzador, p, i, e, alCerrar = { carpeta = null }, alMantener = { menu = it })
     }
     if (ajustes) {
+        BackHandler { ajustes = false }
         AjustesDelInicio(
             lanzador,
+            paginaActual = paginas.currentPage,
             alCerrar = { ajustes = false },
             alAgregarWidget = { ajustes = false; eligiendoWidget = true },
         )
@@ -186,9 +215,9 @@ fun PantallaLanzador(lanzador: Lanzador) {
  * choca con el gesto de atrás.
  */
 @Composable
-fun Modifier.margenesDeInicio(): Modifier = this
+fun Modifier.margenesDeInicio(extra: Dp = 4.dp): Modifier = this
     .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal)))
-    .padding(horizontal = 4.dp)
+    .padding(horizontal = extra)
 
 /** Hora y fecha. TextClock se actualiza solo una vez por minuto, sin trabajo extra. */
 @Composable
@@ -235,45 +264,79 @@ private fun Reloj() {
     )
 }
 
-/** Alto de una celda: ícono, nombre y aire. */
-fun altoDeCelda(e: Escritorio): Dp = (e.tamanoIcono + (if (e.conNombres) 22 else 0) + 20).dp
+/** Una fila de la cuadrícula: celdas (apps y carpetas) o un widget de todo el ancho. */
+private sealed interface Fila {
+    data class Celdas(val elementos: List<IndexedValue<Elemento>>) : Fila
+    data class DeWidget(val indice: Int, val widget: Elemento.Widget) : Fila
+}
 
+/** Reparte los elementos de una página en filas de [columnas]. */
+private fun filasDe(elementos: List<Elemento>, columnas: Int): List<Fila> {
+    val filas = mutableListOf<Fila>()
+    var actual = mutableListOf<IndexedValue<Elemento>>()
+    elementos.forEachIndexed { i, e ->
+        if (e is Elemento.Widget) {
+            if (actual.isNotEmpty()) { filas += Fila.Celdas(actual); actual = mutableListOf() }
+            filas += Fila.DeWidget(i, e)
+        } else {
+            actual += IndexedValue(i, e)
+            if (actual.size == columnas) { filas += Fila.Celdas(actual); actual = mutableListOf() }
+        }
+    }
+    if (actual.isNotEmpty()) filas += Fila.Celdas(actual)
+    return filas
+}
+
+/** Una página: una cuadrícula de columnas x filas que llena el alto disponible. */
 @Composable
 private fun Pagina(
     lanzador: Lanzador,
     numero: Int,
     alMantenerFondo: () -> Unit,
+    alDobleToque: () -> Unit,
     alMantener: (Objetivo) -> Unit,
     alAbrirCarpeta: (Int) -> Unit,
 ) {
     val escritorio = lanzador.escritorio
     val catalogo = lanzador.catalogo
     val elementos = escritorio.paginas.getOrNull(numero).orEmpty()
-    val fraccion = 1f / escritorio.columnas
-    Box(Modifier.fillMaxSize()) {
-        // Detrás de todo: mantener presionado un espacio vacío abre los ajustes del inicio.
-        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onLongPress = { alMantenerFondo() }) })
-        FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = escritorio.columnas) {
-            elementos.forEachIndexed { i, e ->
-                when (e) {
-                    is Elemento.App -> {
-                        val app = catalogo.buscar(e.clave) ?: return@forEachIndexed
-                        Box(Modifier.fillMaxWidth(fraccion)) {
-                            IconoApp(
-                                app, escritorio,
-                                alTocar = { catalogo.abrir(app) },
-                                alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
-                            )
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val celda = maxHeight / escritorio.filas
+        // Detrás de todo: mantener presionado un espacio vacío abre los ajustes; doble toque, su gesto.
+        Box(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectTapGestures(onLongPress = { alMantenerFondo() }, onDoubleTap = { alDobleToque() })
+            },
+        )
+        Column(Modifier.fillMaxWidth()) {
+            filasDe(elementos, escritorio.columnas).forEach { fila ->
+                when (fila) {
+                    is Fila.DeWidget -> VistaDeWidget(
+                        lanzador, fila.widget,
+                        Modifier.fillMaxWidth().height(celda * fila.widget.filas.coerceAtMost(escritorio.filas)),
+                    )
+                    is Fila.Celdas -> Row(Modifier.fillMaxWidth().height(celda), verticalAlignment = Alignment.CenterVertically) {
+                        fila.elementos.forEach { (i, e) ->
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                when (e) {
+                                    is Elemento.App -> catalogo.buscar(e.clave)?.let { app ->
+                                        IconoApp(
+                                            app, escritorio,
+                                            alTocar = { lanzador.abrir(app) },
+                                            alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
+                                        )
+                                    }
+                                    is Elemento.Carpeta -> IconoCarpeta(
+                                        lanzador, e,
+                                        alTocar = { alAbrirCarpeta(i) },
+                                        alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
+                                    )
+                                    is Elemento.Widget -> Unit
+                                }
+                            }
                         }
+                        repeat(escritorio.columnas - fila.elementos.size) { Spacer(Modifier.weight(1f)) }
                     }
-                    is Elemento.Carpeta -> Box(Modifier.fillMaxWidth(fraccion)) {
-                        IconoCarpeta(
-                            lanzador, e,
-                            alTocar = { alAbrirCarpeta(i) },
-                            alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
-                        )
-                    }
-                    is Elemento.Widget -> VistaDeWidget(lanzador, e, Modifier.fillMaxWidth().height(altoDeCelda(escritorio) * e.filas))
                 }
             }
         }
@@ -326,7 +389,7 @@ fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMa
             Text(
                 app.etiqueta,
                 color = colorTexto ?: tema.colores.textoInicio,
-                fontSize = 12.sp,
+                fontSize = escritorio.tamanoLetra.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -359,7 +422,7 @@ private fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alTocar:
         }
         if (escritorio.conNombres) {
             Text(
-                carpeta.nombre, color = LocalTema.current.colores.textoInicio, fontSize = 12.sp, maxLines = 1,
+                carpeta.nombre, color = LocalTema.current.colores.textoInicio, fontSize = escritorio.tamanoLetra.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -381,7 +444,7 @@ private fun Indicador(total: Int, actual: Int) {
 @Composable
 private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit) {
     val escritorio = lanzador.escritorio
-    val apps = escritorio.dock.mapIndexedNotNull { i, clave -> lanzador.catalogo.buscar(clave)?.let { i to it } }
+    val apps = escritorio.dock.take(escritorio.tamanoDock).mapIndexedNotNull { i, clave -> lanzador.catalogo.buscar(clave)?.let { i to it } }
     if (apps.isEmpty()) {
         Spacer(Modifier.height(16.dp))
         return
@@ -391,14 +454,14 @@ private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(LocalTema.current.formas.dock.dp))
-            .background(LocalTema.current.colores.dock)
+            .background(if (escritorio.fondoDock) LocalTema.current.colores.dock else Color.Transparent)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val sinNombres = escritorio.copy(conNombres = false)
+        val sinNombres = escritorio.copy(nombresInicio = false)
         apps.forEach { (i, app) ->
             Box(Modifier.weight(1f)) {
-                IconoApp(app, sinNombres, alTocar = { lanzador.catalogo.abrir(app) }, alMantener = { alMantener(Objetivo.EnDock(i)) })
+                IconoApp(app, sinNombres, alTocar = { lanzador.abrir(app) }, alMantener = { alMantener(Objetivo.EnDock(i)) })
             }
         }
     }

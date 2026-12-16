@@ -6,6 +6,20 @@ la versión nueva.
 
 ## Sin publicar
 
+- Inicio: **ajustes a pantalla completa** (mantener presionado un espacio
+  vacío), con todo lo típico de un launcher:
+  - Cuadrícula de columnas x filas (3 a 8 x 3 a 9) con vista previa,
+    columnas del cajón aparte y de 3 a 7 apps en el dock.
+  - Tamaño de íconos y de nombres; nombres en el inicio y en el cajón por
+    separado.
+  - Margen a los costados, hora y fecha, puntos de páginas, fondo del dock,
+    esconder la barra de estado y bloquear el inicio para no mover nada.
+  - Gestos: deslizar hacia arriba, hacia abajo y doble toque (panel,
+    cajón, buscar, notificaciones, ajustes rápidos, bloquear la pantalla o
+    nada).
+  - Cajón por nombre o por las más usadas, y teclado al abrirlo.
+  - Agregar y quitar páginas.
+
 - **Camstyling ahora también es una app de inicio (launcher):**
   - Páginas con apps, carpetas y widgets del sistema, sobre tu fondo de
     pantalla, con hora y fecha arriba.

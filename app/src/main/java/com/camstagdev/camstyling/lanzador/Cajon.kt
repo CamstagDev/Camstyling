@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -40,20 +43,27 @@ import java.text.Normalizer
 
 /** Todas las apps por nombre, con buscador. Se abre deslizando hacia arriba. */
 @Composable
-fun Cajon(lanzador: Lanzador, alCerrar: () -> Unit, alMantener: (Objetivo) -> Unit) {
+fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMantener: (Objetivo) -> Unit) {
     val escritorio = lanzador.escritorio
     val catalogo = lanzador.catalogo
     var busqueda by remember { mutableStateOf("") }
     var verOcultas by remember { mutableStateOf(false) }
     val umbral = with(LocalDensity.current) { 80.dp.toPx() }
 
+    val foco = remember { FocusRequester() }
+    LaunchedEffect(conTeclado) { if (conTeclado) runCatching { foco.requestFocus() } }
+
     val texto = sinAcentos(busqueda.trim())
+    val usos = lanzador.usos
     val visibles = catalogo.apps.filter { app ->
         (verOcultas || app.clave !in escritorio.ocultas) && (texto.isEmpty() || sinAcentos(app.etiqueta).contains(texto, ignoreCase = true))
+    }.let { lista ->
+        if (escritorio.ordenCajon == OrdenCajon.USO) lista.sortedByDescending { usos[it.clave] ?: 0 } else lista
     }
+    val comoSeVe = escritorio.copy(nombresInicio = escritorio.nombresCajon)
 
     fun abrir(app: AppDeInicio) {
-        catalogo.abrir(app)
+        lanzador.abrir(app)
         alCerrar()
     }
 
@@ -83,14 +93,14 @@ fun Cajon(lanzador: Lanzador, alCerrar: () -> Unit, alMantener: (Objetivo) -> Un
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                 focusedBorderColor = Color.White.copy(alpha = 0.6f), unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
             ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).focusRequester(foco),
         )
         LazyVerticalGrid(
-            columns = GridCells.Fixed(escritorio.columnas),
+            columns = GridCells.Fixed(escritorio.columnasCajon),
             modifier = Modifier.weight(1f).padding(top = 8.dp),
         ) {
             items(visibles, key = { it.clave }) { app ->
-                IconoApp(app, escritorio, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })
+                IconoApp(app, comoSeVe, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })
             }
             if (escritorio.ocultas.isNotEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
