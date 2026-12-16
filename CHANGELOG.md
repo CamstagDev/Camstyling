@@ -20,6 +20,16 @@ la versión nueva.
   - Pensado para el Motorola edge 50 y 60: nada queda en los bordes curvos
     ni choca con el gesto de "atrás", y respeta la cámara de la pantalla.
   - Se elige como inicio desde la tarjeta nueva en Camstyling.
+- **Panel propio** al deslizar desde arriba (en el inicio y, con el servicio
+  de accesibilidad, sobre cualquier app, en la mitad de arriba que elijas):
+  hora, brillo con automático, interruptores, lo que está sonando con sus
+  botones, batería (cómo carga, cuánto falta, temperatura), perfiles,
+  volumen y notificaciones por app. Cosas nuevas: "Atenuar más" por debajo
+  del brillo mínimo, captura, bloquear, otro fondo y pasar de perfil.
+- Módulo nuevo **Temas**: colores, esquinas, letra, íconos (paquetes de
+  íconos de Nova/ADW y forma), y qué lleva el panel y en qué orden.
+  Importar temas desde un .zip, borrarlos y guardar una plantilla para
+  hacer uno a mano (guía en docs/temas.md).
 
 ## 0.3.0 (2026-11-20)
 

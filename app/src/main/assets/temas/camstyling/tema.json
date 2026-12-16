@@ -1,0 +1,54 @@
+{
+  "formato": 1,
+  "id": "camstyling",
+  "nombre": "Camstyling",
+  "autor": "Camstyling",
+  "descripcion": "El tema de siempre: fondo casi negro y acento verde agua.",
+  "colores": {
+    "acento": "#2EC4A6",
+    "sobreAcento": "#0D0E13",
+    "fondo": "#0D0E13",
+    "texto": "#E6E7EC",
+    "textoSuave": "#9EA2B0",
+    "tarjeta": "#181A22",
+    "tarjetaAlta": "#1F222C",
+    "error": "#FF6B6B",
+    "fondoPanel": "#F00D0E13",
+    "encendido": "#2EC4A6",
+    "sobreEncendido": "#0D0E13",
+    "apagado": "#262935",
+    "sobreApagado": "#E6E7EC",
+    "textoInicio": "#FFFFFF",
+    "dock": "#24FFFFFF",
+    "cajon": "#F2101114"
+  },
+  "formas": {
+    "panel": 28,
+    "tarjeta": 22,
+    "interruptor": 20,
+    "barra": 16,
+    "dock": 28
+  },
+  "letra": {
+    "familia": "sans",
+    "escala": 1.0
+  },
+  "panel": {
+    "piezas": ["encabezado", "brillo", "interruptores", "multimedia", "bateria", "perfiles", "volumen", "notificaciones"],
+    "interruptores": ["wifi", "bluetooth", "datos", "linterna", "nomolestar", "sonido", "rotacion", "ubicacion", "modoavion", "atenuar", "perfil", "captura"],
+    "columnas": 4,
+    "estiloBrillo": "grueso",
+    "estiloBateria": "barra",
+    "nombresInterruptores": true,
+    "imagenFondo": null,
+    "desenfoque": 0
+  },
+  "inicio": {
+    "tamanoReloj": 64,
+    "sombraTexto": true
+  },
+  "iconos": {
+    "paquete": null,
+    "forma": null
+  }
+}

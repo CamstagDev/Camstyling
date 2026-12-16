@@ -50,6 +50,9 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!-- Panel: saber si el Wi-Fi está prendido (se da solo, sin preguntar). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
     <!-- Ver las apps con ícono, para elegir a cuál ponerle vibración. -->
     <queries>
         <intent>
@@ -97,6 +100,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Panel en todas las apps: solo dibuja la franja de arriba, el panel y "Atenuar más". Se prende en Accesibilidad. -->
+        <service
+            android:name=".panel.ServicioPanel"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/servicio_panel" />
+        </service>
 
         <!-- Escucha las notificaciones que llegan para sonar con el tono de cada regla. -->
         <service

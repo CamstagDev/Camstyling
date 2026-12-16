@@ -60,6 +60,14 @@ Android 10 o más nuevo. Pensada para teléfonos Motorola (Android casi puro).
 - Los módulos de siempre siguen en la app "Camstyling" (y desde el inicio:
   mantener presionado un espacio vacío).
 
+### Panel y temas
+
+- Panel propio al deslizar desde arriba (el del sistema no se puede
+  cambiar sin root): brillo, interruptores, música, batería, perfiles,
+  volumen y notificaciones.
+- Temas: un `tema.json` con colores, formas, letra, íconos y piezas del
+  panel. Cómo hacer uno: [docs/temas.md](docs/temas.md).
+
 ### Perfiles
 
 - **Por horario**: timbre, volúmenes, tonos y vibración de llamadas
@@ -107,6 +115,7 @@ archivos: solo lee la carpeta que el usuario elige.
 | Contactos | Ponerle un tono de llamada a cada contacto; decir el nombre de quien llama |
 | Registro de llamadas | Saber el número de quien llama (Android no lo da sin él) |
 | Acceso a No molestar | Perfiles: poner silencio y las horas de silencio |
+| Accesibilidad (opcional) | Panel sobre cualquier app, "Atenuar más", captura y bloqueo. Solo dibuja; no lee las pantallas |
 | Ver todas las apps | Inicio: mostrar todas las apps y sus widgets |
 | Desinstalar apps | Inicio: el botón "Desinstalar" del menú de una app (Android pregunta) |
 | Dispositivos cercanos | Perfiles: ver los aparatos Bluetooth y saber cuándo se conectan |

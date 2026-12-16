@@ -1,0 +1,197 @@
+package com.camstagdev.camstyling.temas
+
+import androidx.compose.ui.graphics.Color
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * Un tema de Camstyling, leído de su `tema.json` (ver docs/temas.md).
+ * Todo tiene un valor por defecto: un tema puede traer solo lo que cambia.
+ * [carpeta] es donde están sus archivos (letras, imágenes); null para el
+ * tema que viene con la app.
+ */
+data class Tema(
+    val id: String,
+    val nombre: String,
+    val autor: String,
+    val descripcion: String,
+    val colores: Colores,
+    val formas: Formas,
+    val letra: Letra,
+    val panel: AjustesPanel,
+    val inicio: AjustesInicio,
+    val iconos: Iconos,
+    val carpeta: File?,
+) {
+    /** Un archivo del tema, por su ruta dentro del tema ("imagenes/fondo.png"). Nunca sale de su carpeta. */
+    fun archivo(ruta: String?): File? {
+        val base = carpeta ?: return null
+        if (ruta.isNullOrBlank()) return null
+        val f = File(base, ruta).canonicalFile
+        return f.takeIf { it.path.startsWith(base.canonicalPath + File.separator) && it.isFile }
+    }
+
+    companion object {
+        /** La versión del formato que entiende esta app. Un tema con un formato mayor igual se intenta leer. */
+        const val FORMATO = 1
+
+        fun deJson(texto: String, carpeta: File?): Tema {
+            val j = JSONObject(texto)
+            val base = Colores()
+            return Tema(
+                id = j.getString("id").filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { error("El tema no tiene id") },
+                nombre = j.optString("nombre", j.getString("id")),
+                autor = j.optString("autor"),
+                descripcion = j.optString("descripcion"),
+                colores = j.optJSONObject("colores")?.let { Colores.deJson(it, base) } ?: base,
+                formas = j.optJSONObject("formas")?.let(Formas::deJson) ?: Formas(),
+                letra = j.optJSONObject("letra")?.let(Letra::deJson) ?: Letra(),
+                panel = j.optJSONObject("panel")?.let(AjustesPanel::deJson) ?: AjustesPanel(),
+                inicio = j.optJSONObject("inicio")?.let(AjustesInicio::deJson) ?: AjustesInicio(),
+                iconos = j.optJSONObject("iconos")?.let(Iconos::deJson) ?: Iconos(),
+                carpeta = carpeta,
+            )
+        }
+    }
+}
+
+/** Los colores. En el JSON van como "#RRGGBB" o "#AARRGGBB". */
+data class Colores(
+    val acento: Color = Color(0xFF2EC4A6),
+    val sobreAcento: Color = Color(0xFF0D0E13),
+    val fondo: Color = Color(0xFF0D0E13),
+    val texto: Color = Color(0xFFE6E7EC),
+    val textoSuave: Color = Color(0xFF9EA2B0),
+    val tarjeta: Color = Color(0xFF181A22),
+    val tarjetaAlta: Color = Color(0xFF1F222C),
+    val error: Color = Color(0xFFFF6B6B),
+    val fondoPanel: Color = Color(0xF00D0E13),
+    val encendido: Color = Color(0xFF2EC4A6),
+    val sobreEncendido: Color = Color(0xFF0D0E13),
+    val apagado: Color = Color(0xFF262935),
+    val sobreApagado: Color = Color(0xFFE6E7EC),
+    val textoInicio: Color = Color.White,
+    val dock: Color = Color(0x24FFFFFF),
+    val cajon: Color = Color(0xF2101114),
+) {
+    companion object {
+        fun deJson(j: JSONObject, b: Colores) = Colores(
+            acento = j.color("acento", b.acento),
+            sobreAcento = j.color("sobreAcento", b.sobreAcento),
+            fondo = j.color("fondo", b.fondo),
+            texto = j.color("texto", b.texto),
+            textoSuave = j.color("textoSuave", b.textoSuave),
+            tarjeta = j.color("tarjeta", b.tarjeta),
+            tarjetaAlta = j.color("tarjetaAlta", b.tarjetaAlta),
+            error = j.color("error", b.error),
+            fondoPanel = j.color("fondoPanel", b.fondoPanel),
+            encendido = j.color("encendido", j.color("acento", b.encendido)),
+            sobreEncendido = j.color("sobreEncendido", b.sobreEncendido),
+            apagado = j.color("apagado", b.apagado),
+            sobreApagado = j.color("sobreApagado", b.sobreApagado),
+            textoInicio = j.color("textoInicio", b.textoInicio),
+            dock = j.color("dock", b.dock),
+            cajon = j.color("cajon", b.cajon),
+        )
+    }
+}
+
+/** Redondeo de las esquinas, en dp (0 = cuadrado). */
+data class Formas(
+    val panel: Int = 28,
+    val tarjeta: Int = 22,
+    val interruptor: Int = 20,
+    val barra: Int = 16,
+    val dock: Int = 28,
+) {
+    companion object {
+        fun deJson(j: JSONObject) = Formas(
+            panel = j.optInt("panel", 28).coerceIn(0, 60),
+            tarjeta = j.optInt("tarjeta", 22).coerceIn(0, 60),
+            interruptor = j.optInt("interruptor", 20).coerceIn(0, 60),
+            barra = j.optInt("barra", 16).coerceIn(0, 60),
+            dock = j.optInt("dock", 28).coerceIn(0, 60),
+        )
+    }
+}
+
+/** "sans", "serif", "mono" o un archivo .ttf/.otf del tema ("letras/mia.ttf"). */
+data class Letra(val familia: String = "sans", val escala: Float = 1f) {
+    companion object {
+        fun deJson(j: JSONObject) = Letra(j.optString("familia", "sans"), j.optDouble("escala", 1.0).toFloat().coerceIn(0.7f, 1.5f))
+    }
+}
+
+/** Estilos de cada pieza del panel. */
+enum class EstiloBrillo { GRUESO, BARRA, MINIMO }
+enum class EstiloBateria { BARRA, ANILLO, TEXTO }
+
+/** Qué muestra el panel, en qué orden y cómo. */
+data class AjustesPanel(
+    val piezas: List<String> = listOf("encabezado", "brillo", "interruptores", "multimedia", "bateria", "perfiles", "volumen", "notificaciones"),
+    val interruptores: List<String> = listOf(
+        "wifi", "bluetooth", "datos", "linterna", "nomolestar", "sonido", "rotacion", "ubicacion", "modoavion", "atenuar", "perfil", "captura",
+    ),
+    val columnas: Int = 4,
+    val estiloBrillo: EstiloBrillo = EstiloBrillo.GRUESO,
+    val estiloBateria: EstiloBateria = EstiloBateria.BARRA,
+    val nombresInterruptores: Boolean = true,
+    /** Imagen de fondo del panel, dentro del tema. */
+    val imagenFondo: String? = null,
+    /** Desenfoque de lo que queda detrás del panel, en dp (0 = sin desenfoque). Android 12 o más. */
+    val desenfoque: Int = 0,
+) {
+    companion object {
+        fun deJson(j: JSONObject): AjustesPanel {
+            val b = AjustesPanel()
+            return AjustesPanel(
+                piezas = j.optJSONArray("piezas")?.textos() ?: b.piezas,
+                interruptores = j.optJSONArray("interruptores")?.textos() ?: b.interruptores,
+                columnas = j.optInt("columnas", b.columnas).coerceIn(2, 6),
+                estiloBrillo = j.enumeracion("estiloBrillo", b.estiloBrillo),
+                estiloBateria = j.enumeracion("estiloBateria", b.estiloBateria),
+                nombresInterruptores = j.optBoolean("nombresInterruptores", true),
+                imagenFondo = j.textoONulo("imagenFondo"),
+                desenfoque = j.optInt("desenfoque", 0).coerceIn(0, 80),
+            )
+        }
+    }
+}
+
+/** Detalles del inicio que el tema puede cambiar. */
+data class AjustesInicio(val tamanoReloj: Int = 64, val sombraTexto: Boolean = true) {
+    companion object {
+        fun deJson(j: JSONObject) = AjustesInicio(j.optInt("tamanoReloj", 64).coerceIn(24, 120), j.optBoolean("sombraTexto", true))
+    }
+}
+
+/**
+ * Íconos: [paquete] es un paquete de íconos instalado (los de Nova/ADW, con
+ * appfilter.xml); [forma] recorta todos los íconos ("circulo", "cuadrado",
+ * "redondeado", "gota") o null para dejarlos como vienen.
+ */
+data class Iconos(val paquete: String? = null, val forma: String? = null) {
+    companion object {
+        fun deJson(j: JSONObject) = Iconos(j.textoONulo("paquete"), j.textoONulo("forma"))
+    }
+}
+
+internal fun JSONObject.textoONulo(nombre: String): String? =
+    if (!has(nombre) || isNull(nombre)) null else optString(nombre).takeIf { it.isNotBlank() }
+
+private fun JSONArray.textos(): List<String> = (0 until length()).map { getString(it).trim().lowercase() }
+
+private inline fun <reified T : Enum<T>> JSONObject.enumeracion(nombre: String, porDefecto: T): T =
+    textoONulo(nombre)?.let { v -> enumValues<T>().firstOrNull { it.name.equals(v, ignoreCase = true) } } ?: porDefecto
+
+/** "#RRGGBB" o "#AARRGGBB". Si está mal escrito, el color por defecto. */
+private fun JSONObject.color(nombre: String, porDefecto: Color): Color {
+    val t = textoONulo(nombre)?.removePrefix("#") ?: return porDefecto
+    val v = t.toLongOrNull(16) ?: return porDefecto
+    return when (t.length) {
+        6 -> Color(0xFF000000L or v)
+        8 -> Color(v)
+        else -> porDefecto
+    }
+}

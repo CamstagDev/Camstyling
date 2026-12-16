@@ -1,0 +1,182 @@
+# Cómo hacer un tema de Camstyling
+
+Un tema cambia cómo se ven **el inicio**, **el panel que baja desde arriba**
+y **las pantallas de Camstyling**: colores, esquinas, letra, íconos, y qué
+lleva el panel y en qué orden. No hace falta programar: es un archivo de
+texto (`tema.json`) y, si quieres, imágenes y letras.
+
+> Android no deja que una app cambie el panel de ajustes rápidos del sistema
+> sin root. Por eso Camstyling tiene su propio panel (como Microsoft Launcher
+> o Nova): es el que se cambia con los temas.
+
+## Empezar
+
+1. En Camstyling: **Temas > Guardar plantilla**. Se guarda `mi-tema.zip`.
+2. Descomprímelo. Queda una carpeta así:
+
+   ```
+   mi-tema/
+     tema.json      <- lo único obligatorio
+     imagenes/      <- fondos del panel (png, jpg, webp)
+     letras/        <- letras (.ttf u .otf)
+     LEEME.md       <- esta guía
+   ```
+
+3. Edita `tema.json` (cambia `id` y `nombre` primero).
+4. Vuelve a comprimir la carpeta (o su contenido) en un `.zip`.
+5. En Camstyling: **Temas > Importar (.zip)** y **Usar**.
+
+Si importas otra vez un tema con el mismo `id`, reemplaza al anterior: así
+se prueban los cambios rápido. Todo lo que no pongas queda como en el tema
+de la app, así que un tema puede traer solo los colores.
+
+## tema.json
+
+```json
+{
+  "formato": 1,
+  "id": "mi-tema",
+  "nombre": "Mi tema",
+  "autor": "Yo",
+  "descripcion": "Una línea que sale en la lista de temas.",
+  "colores": { ... },
+  "formas": { ... },
+  "letra": { ... },
+  "panel": { ... },
+  "inicio": { ... },
+  "iconos": { ... }
+}
+```
+
+- `id`: solo letras, números, `-` y `_`. No puede ser `camstyling`.
+- `formato`: deja `1`.
+
+### colores
+
+Cada color va como `"#RRGGBB"` o, con transparencia, `"#AARRGGBB"`
+(`AA` = `00` transparente ... `FF` sólido).
+
+| Clave | Dónde se ve |
+|---|---|
+| `acento` | Botones, íconos destacados, enlaces |
+| `sobreAcento` | Texto sobre el acento |
+| `fondo` | Fondo de las pantallas de Camstyling |
+| `texto` / `textoSuave` | Texto principal / secundario |
+| `tarjeta` / `tarjetaAlta` | Tarjetas (panel y pantallas) / filas dentro de ellas |
+| `error` | Avisos de error |
+| `fondoPanel` | Fondo del panel (usa transparencia para ver detrás) |
+| `encendido` / `sobreEncendido` | Interruptor prendido y barras llenas / su ícono |
+| `apagado` / `sobreApagado` | Interruptor apagado y barras vacías / su ícono |
+| `textoInicio` | Hora, fecha y nombres de las apps del inicio |
+| `dock` | Fondo del dock |
+| `cajon` | Fondo del cajón de apps |
+
+### formas
+
+Redondeo de las esquinas en dp (`0` = cuadrado, hasta `60`):
+`panel`, `tarjeta`, `interruptor`, `barra` (brillo, volumen, batería), `dock`.
+
+### letra
+
+- `familia`: `"sans"`, `"serif"`, `"mono"` o un archivo del tema, por ejemplo
+  `"letras/mi-letra.ttf"`.
+- `escala`: tamaño del texto, de `0.7` a `1.5` (`1.0` = normal).
+
+### panel
+
+| Clave | Qué hace |
+|---|---|
+| `piezas` | Qué bloques lleva el panel, de arriba a abajo (lista de abajo) |
+| `interruptores` | Qué botones lleva la cuadrícula, en orden (lista de abajo) |
+| `columnas` | Botones por fila: de 2 a 6 |
+| `nombresInterruptores` | `true` o `false`: nombre bajo cada botón |
+| `estiloBrillo` | `"grueso"` (barra alta que se llena), `"barra"` o `"minimo"`. También vale para el volumen |
+| `estiloBateria` | `"barra"`, `"anillo"` o `"texto"` |
+| `imagenFondo` | Imagen de fondo del panel, por ejemplo `"imagenes/panel.jpg"`, o `null` |
+| `desenfoque` | Desenfoca lo que queda detrás del panel (dp, `0` a `80`). Android 12 o más, solo sobre otras apps |
+
+**Piezas** (`piezas`):
+
+| Id | Qué muestra |
+|---|---|
+| `encabezado` | Hora y fecha, botones a Camstyling y a Ajustes |
+| `brillo` | Barra de brillo y brillo automático |
+| `interruptores` | La cuadrícula de botones |
+| `multimedia` | Lo que está sonando (cualquier app): portada, anterior, pausa, siguiente |
+| `bateria` | Nivel, cómo carga, cuánto falta para llenarse, temperatura, aviso de límite |
+| `perfiles` | Los perfiles de Camstyling para elegir uno a mano |
+| `volumen` | Barras de volumen de música y de timbre |
+| `notificaciones` | Las notificaciones de la barra por app, para abrir o descartar; acceso al historial |
+
+**Interruptores** (`interruptores`):
+
+| Id | Qué hace |
+|---|---|
+| `wifi`, `bluetooth`, `datos` | Muestra si está prendido y abre el panel del sistema para cambiarlo (Android no deja hacerlo desde una app) |
+| `linterna` | Prende y apaga la linterna |
+| `nomolestar` | "No molestar" (con el acceso de Perfiles) |
+| `sonido` | Sonido, vibrar, silencio |
+| `rotacion` | Girar la pantalla sola |
+| `ubicacion`, `modoavion`, `oscuro` | Muestra el estado y abre su ajuste |
+| `atenuar` | **Atenuar más**: oscurece la pantalla por debajo del brillo mínimo |
+| `perfil` | Pasa al siguiente perfil de Camstyling |
+| `captura` | Captura de pantalla |
+| `bloquear` | Bloquea el teléfono |
+| `fondo` | Pone otra imagen de tu carpeta de fondos |
+| `notificaciones` | Baja la barra de notificaciones del sistema |
+
+Mantener presionado un botón abre su ajuste del sistema. `atenuar`,
+`captura` y `bloquear` necesitan el servicio de accesibilidad de Camstyling.
+
+### inicio
+
+- `tamanoReloj`: tamaño de la hora (24 a 120).
+- `sombraTexto`: `true` o `false`, sombra bajo la hora y los nombres (ayuda
+  con fondos claros).
+
+### iconos
+
+- `paquete`: el nombre del paquete de un paquete de íconos instalado (los
+  que sirven para Nova o ADW), por ejemplo `"com.ejemplo.iconos"`, o `null`.
+  Quien use el tema puede elegir otro en **Temas > Íconos**.
+- `forma`: recorta todos los íconos: `"circulo"`, `"cuadrado"`,
+  `"redondeado"`, `"gota"`, o `null` para dejarlos como vienen.
+
+## Ejemplo: tema claro con panel de 3 columnas
+
+```json
+{
+  "formato": 1,
+  "id": "arena",
+  "nombre": "Arena",
+  "colores": {
+    "acento": "#B5651D",
+    "fondoPanel": "#F2F5EFE6",
+    "tarjeta": "#FFFFFFFF",
+    "tarjetaAlta": "#F0EAE0",
+    "texto": "#2B2118",
+    "textoSuave": "#7A6A5A",
+    "encendido": "#B5651D",
+    "sobreEncendido": "#FFFFFF",
+    "apagado": "#E6DCCD",
+    "sobreApagado": "#2B2118"
+  },
+  "formas": { "panel": 36, "interruptor": 28 },
+  "panel": {
+    "columnas": 3,
+    "estiloBateria": "anillo",
+    "interruptores": ["wifi", "bluetooth", "linterna", "nomolestar", "sonido", "atenuar"]
+  },
+  "iconos": { "forma": "circulo" }
+}
+```
+
+## Para quien programa: agregar piezas o interruptores
+
+- Interruptores: `panel/Interruptores.kt`, un `Interruptor(...)` más en la
+  lista. Su `id` es lo que se escribe en `tema.json`.
+- Piezas: `panel/Piezas.kt`, una función `@Composable` y una línea en
+  `Piezas.todas`.
+- Claves nuevas del tema: `temas/Tema.kt` (con su valor por defecto, para
+  que los temas viejos sigan funcionando) y esta guía.
+- El tema de la app está en `app/src/main/assets/temas/camstyling/tema.json`.

@@ -17,7 +17,7 @@ import org.json.JSONObject
 object Respaldo {
 
     /** Los archivos de ajustes que van al respaldo. */
-    private val ARCHIVOS = listOf("vibracion", "sonidos", "fondos", "perfiles", "avisos", "adicionales", "llamadas", "disparadores", "lanzador")
+    private val ARCHIVOS = listOf("vibracion", "sonidos", "fondos", "perfiles", "avisos", "adicionales", "llamadas", "disparadores", "lanzador", "temas", "panel")
 
     fun guardar(contexto: Context, destino: Uri) {
         val archivos = JSONObject()
