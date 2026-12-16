@@ -14,6 +14,7 @@ import com.camstagdev.camstyling.avisos.PantallaAvisos
 import com.camstagdev.camstyling.fondos.PantallaFondos
 import com.camstagdev.camstyling.llamadas.PantallaLlamadas
 import com.camstagdev.camstyling.perfiles.PantallaPerfiles
+import com.camstagdev.camstyling.privacidad.PantallaOcultas
 import com.camstagdev.camstyling.temas.PantallaTemas
 import com.camstagdev.camstyling.tonos.PantallaTonos
 import com.camstagdev.camstyling.ui.Modulo
@@ -63,6 +64,10 @@ class MainActivity : ComponentActivity() {
                     Modulo.TEMAS -> {
                         BackHandler { abierto = null }
                         PantallaTemas(vecesAlFrente = vecesAlFrente, alVolver = { abierto = null })
+                    }
+                    Modulo.OCULTAS -> {
+                        BackHandler { abierto = null }
+                        PantallaOcultas(vecesAlFrente = vecesAlFrente, alVolver = { abierto = null })
                     }
                     Modulo.ADICIONALES -> {
                         BackHandler { abierto = null }

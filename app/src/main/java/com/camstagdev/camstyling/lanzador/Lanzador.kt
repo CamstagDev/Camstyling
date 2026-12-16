@@ -84,6 +84,9 @@ class Lanzador : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Las apps ocultas se cambian en Camstyling (otra pantalla): releer al volver.
+        val guardado = almacen.leer()
+        if (guardado != escritorio) escritorio = guardado
         vecesAlFrente++
     }
 

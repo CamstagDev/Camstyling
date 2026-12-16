@@ -319,7 +319,7 @@ private fun Pagina(
                         fila.elementos.forEach { (i, e) ->
                             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                 when (e) {
-                                    is Elemento.App -> catalogo.buscar(e.clave)?.let { app ->
+                                    is Elemento.App -> catalogo.buscar(e.clave)?.takeIf { e.clave !in escritorio.ocultas }?.let { app ->
                                         IconoApp(
                                             app, escritorio,
                                             alTocar = { lanzador.abrir(app) },
@@ -403,7 +403,7 @@ fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMa
 @Composable
 private fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alTocar: () -> Unit, alMantener: () -> Unit) {
     val escritorio = lanzador.escritorio
-    val apps = carpeta.claves.mapNotNull { lanzador.catalogo.buscar(it) }.take(4)
+    val apps = carpeta.claves.filter { it !in escritorio.ocultas }.mapNotNull { lanzador.catalogo.buscar(it) }.take(4)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -444,7 +444,9 @@ private fun Indicador(total: Int, actual: Int) {
 @Composable
 private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit) {
     val escritorio = lanzador.escritorio
-    val apps = escritorio.dock.take(escritorio.tamanoDock).mapIndexedNotNull { i, clave -> lanzador.catalogo.buscar(clave)?.let { i to it } }
+    val apps = escritorio.dock.take(escritorio.tamanoDock).mapIndexedNotNull { i, clave ->
+        lanzador.catalogo.buscar(clave)?.takeIf { clave !in escritorio.ocultas }?.let { i to it }
+    }
     if (apps.isEmpty()) {
         Spacer(Modifier.height(16.dp))
         return

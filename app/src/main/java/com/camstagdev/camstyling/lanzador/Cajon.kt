@@ -2,23 +2,19 @@ package com.camstagdev.camstyling.lanzador
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -47,7 +43,6 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
     val escritorio = lanzador.escritorio
     val catalogo = lanzador.catalogo
     var busqueda by remember { mutableStateOf("") }
-    var verOcultas by remember { mutableStateOf(false) }
     val umbral = with(LocalDensity.current) { 80.dp.toPx() }
 
     val foco = remember { FocusRequester() }
@@ -56,7 +51,7 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
     val texto = sinAcentos(busqueda.trim())
     val usos = lanzador.usos
     val visibles = catalogo.apps.filter { app ->
-        (verOcultas || app.clave !in escritorio.ocultas) && (texto.isEmpty() || sinAcentos(app.etiqueta).contains(texto, ignoreCase = true))
+        app.clave !in escritorio.ocultas && (texto.isEmpty() || sinAcentos(app.etiqueta).contains(texto, ignoreCase = true))
     }.let { lista ->
         if (escritorio.ordenCajon == OrdenCajon.USO) lista.sortedByDescending { usos[it.clave] ?: 0 } else lista
     }
@@ -101,17 +96,6 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
         ) {
             items(visibles, key = { it.clave }) { app ->
                 IconoApp(app, comoSeVe, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })
-            }
-            if (escritorio.ocultas.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.Center) {
-                        FilterChip(
-                            selected = verOcultas,
-                            onClick = { verOcultas = !verOcultas },
-                            label = { Text("Ver las escondidas (${escritorio.ocultas.size})", color = Color.White) },
-                        )
-                    }
-                }
             }
         }
     }

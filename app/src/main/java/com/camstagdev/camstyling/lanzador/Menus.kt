@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.ui.Modulo
 
 /** Una opción del menú de una app. */
 private class Opcion(val texto: String, val accion: () -> Unit)
@@ -90,8 +91,7 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
                 val clave = objetivo.clave
                 add(Opcion("Agregar al inicio") { hecho(e.agregar(Elemento.App(clave))) })
                 if (clave !in e.dock && e.dock.size < e.tamanoDock) add(Opcion("Al dock") { hecho(e.copy(dock = e.dock + clave)) })
-                if (clave in e.ocultas) add(Opcion("Mostrar en el cajón") { hecho(e.copy(ocultas = e.ocultas - clave)) })
-                else add(Opcion("Esconder del cajón") { hecho(e.copy(ocultas = e.ocultas + clave)) })
+                add(Opcion("Ocultar…") { alCerrar(); lanzador.abrirAjustes(Modulo.OCULTAS) })
             }
             is Objetivo.EnCarpeta -> {
                 val (p, i, clave) = objetivo
@@ -184,7 +184,7 @@ private fun ElegirCarpeta(lanzador: Lanzador, objetivo: Objetivo.EnPagina, clave
 fun DialogoCarpeta(lanzador: Lanzador, p: Int, i: Int, carpeta: Elemento.Carpeta, alCerrar: () -> Unit, alMantener: (Objetivo) -> Unit) {
     var nombre by remember(carpeta.nombre) { mutableStateOf(carpeta.nombre) }
     val e = lanzador.escritorio
-    val apps = carpeta.claves.mapNotNull { lanzador.catalogo.buscar(it) }
+    val apps = carpeta.claves.filter { it !in e.ocultas }.mapNotNull { lanzador.catalogo.buscar(it) }
 
     fun guardarNombre() {
         val limpio = nombre.trim().ifEmpty { "Carpeta" }
