@@ -72,11 +72,15 @@ Cada color va como `"#RRGGBB"` o, con transparencia, `"#AARRGGBB"`
 | `cajon` | Fondo del cajón de apps |
 | `punto` | Punto de notificación de los íconos |
 | `sobrePunto` | Número dentro del punto |
+| `carpeta` | Fondo del ícono de las carpetas (cada carpeta puede tener su propio color) |
+| `carpetaAbierta` | Fondo de una carpeta abierta (si no está, el de `tarjeta`) |
 
 ### formas
 
 Redondeo de las esquinas en dp (`0` = cuadrado, hasta `60`):
 `panel`, `tarjeta`, `interruptor`, `barra` (brillo, volumen, batería), `dock`.
+Además, `carpeta`: las esquinas del ícono de las carpetas en **porcentaje**
+del lado (0 = cuadrado, 50 = círculo; por defecto 33).
 
 ### letra
 

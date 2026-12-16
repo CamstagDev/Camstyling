@@ -77,6 +77,9 @@ data class Colores(
     /** El punto de notificación de los íconos y su número. */
     val punto: Color = Color(0xFFFF5A5F),
     val sobrePunto: Color = Color.White,
+    /** El fondo del ícono de las carpetas y el de una carpeta abierta. */
+    val carpeta: Color = Color(0x40FFFFFF),
+    val carpetaAbierta: Color = Color(0xFF181A22),
 ) {
     companion object {
         fun deJson(j: JSONObject, b: Colores) = Colores(
@@ -98,6 +101,8 @@ data class Colores(
             cajon = j.color("cajon", b.cajon),
             punto = j.color("punto", b.punto),
             sobrePunto = j.color("sobrePunto", b.sobrePunto),
+            carpeta = j.color("carpeta", b.carpeta),
+            carpetaAbierta = j.color("carpetaAbierta", j.color("tarjeta", b.carpetaAbierta)),
         )
     }
 }
@@ -109,6 +114,8 @@ data class Formas(
     val interruptor: Int = 20,
     val barra: Int = 16,
     val dock: Int = 28,
+    /** Las esquinas del ícono de las carpetas, en porcentaje del lado (0 = cuadrado, 50 = círculo). */
+    val carpeta: Int = 33,
 ) {
     companion object {
         fun deJson(j: JSONObject) = Formas(
@@ -117,6 +124,7 @@ data class Formas(
             interruptor = j.optInt("interruptor", 20).coerceIn(0, 60),
             barra = j.optInt("barra", 16).coerceIn(0, 60),
             dock = j.optInt("dock", 28).coerceIn(0, 60),
+            carpeta = j.optInt("carpeta", 33).coerceIn(0, 50),
         )
     }
 }

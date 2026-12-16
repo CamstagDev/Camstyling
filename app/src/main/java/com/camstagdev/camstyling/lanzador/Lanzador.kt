@@ -167,7 +167,7 @@ class Lanzador : ComponentActivity() {
             catalogo.porCategoria(Intent.CATEGORY_APP_BROWSER),
             catalogo.porAccion(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)),
             catalogo.porCategoria(Intent.CATEGORY_APP_GALLERY),
-        ).map { it.clave }.distinct().take(escritorio.tamanoDock)
+        ).map { it.clave }.distinct().take(escritorio.tamanoDock).map { Elemento.App(it) }
         val propia = catalogo.apps.firstOrNull { it.paquete == packageName }
         val primera = listOfNotNull(propia).map { Elemento.App(it.clave) }
         cambiar(escritorio.copy(dock = dock, paginas = listOf(primera), armado = true))

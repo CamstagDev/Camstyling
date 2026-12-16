@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -84,7 +85,10 @@ sealed interface Objetivo {
     data class EnPagina(val pagina: Int, val indice: Int) : Objetivo
     data class EnDock(val indice: Int) : Objetivo
     data class EnCajon(val clave: String) : Objetivo
-    data class EnCarpeta(val pagina: Int, val indice: Int, val clave: String) : Objetivo
+    /** Una app dentro de una carpeta (del inicio, del dock o del cajón). */
+    data class EnCarpeta(val carpeta: String, val clave: String) : Objetivo
+    /** Una carpeta del cajón. */
+    data class CarpetaDelCajon(val carpeta: String) : Objetivo
 }
 
 /** Lo que va sobre el fondo de pantalla: hora, páginas, dock y cajón. */
@@ -96,7 +100,7 @@ fun PantallaLanzador(lanzador: Lanzador) {
     val paginas = rememberPagerState(pageCount = { escritorio.paginas.size })
     var cajon by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<Objetivo?>(null) }
-    var carpeta by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var carpeta by remember { mutableStateOf<String?>(null) }
     var eligiendoWidget by remember { mutableStateOf(false) }
     var ajustes by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf(false) }
@@ -166,16 +170,16 @@ fun PantallaLanzador(lanzador: Lanzador) {
                     alMantenerFondo = { ajustes = true },
                     alDobleToque = { hacer(escritorio.dobleToque) },
                     alMantener = { if (!escritorio.bloqueado) menu = it },
-                    alAbrirCarpeta = { carpeta = numero to it },
+                    alAbrirCarpeta = { carpeta = it },
                 )
             }
             if (escritorio.paginas.size > 1 && escritorio.mostrarIndicador) Indicador(escritorio.paginas.size, paginas.currentPage)
-            Dock(lanzador, alMantener = { if (!escritorio.bloqueado) menu = it })
+            Dock(lanzador, alMantener = { if (!escritorio.bloqueado) menu = it }, alAbrirCarpeta = { carpeta = it })
         }
 
         AnimatedVisibility(cajon, enter = slideInVertically { it / 3 } + fadeIn(), exit = slideOutVertically { it / 3 } + fadeOut()) {
             BackHandler { cajon = false }
-            Cajon(lanzador, conTeclado = buscar, alCerrar = { cajon = false }, alMantener = { menu = it })
+            Cajon(lanzador, conTeclado = buscar, alCerrar = { cajon = false }, alMantener = { menu = it }, alAbrirCarpeta = { carpeta = it })
         }
         AnimatedVisibility(panel, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
             BackHandler { panel = false }
@@ -186,10 +190,10 @@ fun PantallaLanzador(lanzador: Lanzador) {
     menu?.let { objetivo ->
         MenuDeApp(lanzador, objetivo, alCerrar = { menu = null }, alAbierto = { cajon = false })
     }
-    carpeta?.let { (p, i) ->
-        val e = escritorio.paginas.getOrNull(p)?.getOrNull(i) as? Elemento.Carpeta
+    carpeta?.let { id ->
+        val e = escritorio.carpeta(id)
         if (e == null) LaunchedEffect(Unit) { carpeta = null }
-        else DialogoCarpeta(lanzador, p, i, e, alCerrar = { carpeta = null }, alMantener = { menu = it })
+        else DialogoCarpeta(lanzador, e, alCerrar = { carpeta = null }, alMantener = { menu = it })
     }
     if (ajustes) {
         BackHandler { ajustes = false }
@@ -298,7 +302,7 @@ private fun Pagina(
     alMantenerFondo: () -> Unit,
     alDobleToque: () -> Unit,
     alMantener: (Objetivo) -> Unit,
-    alAbrirCarpeta: (Int) -> Unit,
+    alAbrirCarpeta: (String) -> Unit,
 ) {
     val escritorio = lanzador.escritorio
     val catalogo = lanzador.catalogo
@@ -330,8 +334,8 @@ private fun Pagina(
                                         )
                                     }
                                     is Elemento.Carpeta -> IconoCarpeta(
-                                        lanzador, e,
-                                        alTocar = { alAbrirCarpeta(i) },
+                                        lanzador, e, escritorio,
+                                        alTocar = { alAbrirCarpeta(e.id) },
                                         alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
                                     )
                                     is Elemento.Widget -> Unit
@@ -428,11 +432,16 @@ private fun Punto(cuantas: Int, escritorio: Escritorio, modifier: Modifier) {
     }
 }
 
-/** Una carpeta: hasta cuatro íconos chiquitos en un cuadro. */
+/**
+ * Una carpeta: su ícono propio, o hasta cuatro íconos chiquitos en un
+ * cuadro. El fondo es su color o el del tema ("carpeta"), y la esquina, la
+ * del tema (formas.carpeta).
+ */
 @Composable
-private fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alTocar: () -> Unit, alMantener: () -> Unit) {
-    val escritorio = lanzador.escritorio
+fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, escritorio: Escritorio, alTocar: () -> Unit, alMantener: () -> Unit, colorTexto: Color? = null) {
+    val tema = LocalTema.current
     val apps = carpeta.claves.filter { it !in escritorio.ocultas }.mapNotNull { lanzador.catalogo.buscar(it) }.take(4)
+    val propio = iconoDeCarpeta(lanzador, carpeta.id)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -443,11 +452,16 @@ private fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alTocar:
     ) {
         val lado = escritorio.tamanoIcono.dp
         Box {
-            Box(
-                Modifier.size(lado).clip(RoundedCornerShape(lado / 3)).background(Color.White.copy(alpha = 0.25f)).padding(lado / 10),
-            ) {
-                FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.SpaceEvenly) {
-                    apps.forEach { Image(it.icono, contentDescription = null, modifier = Modifier.size(lado * 0.38f)) }
+            if (propio != null) {
+                Image(propio, contentDescription = carpeta.nombre, modifier = Modifier.size(lado).clip(RoundedCornerShape(percent = tema.formas.carpeta)))
+            } else {
+                Box(
+                    Modifier.size(lado).clip(RoundedCornerShape(percent = tema.formas.carpeta))
+                        .background(carpeta.color?.let { Color(it.toInt()) } ?: tema.colores.carpeta).padding(lado / 10),
+                ) {
+                    FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.SpaceEvenly) {
+                        apps.forEach { Image(it.icono, contentDescription = null, modifier = Modifier.size(lado * 0.38f)) }
+                    }
                 }
             }
             if (escritorio.puntos) {
@@ -458,10 +472,19 @@ private fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alTocar:
         }
         if (escritorio.conNombres) {
             Text(
-                carpeta.nombre, color = LocalTema.current.colores.textoInicio, fontSize = escritorio.tamanoLetra.sp, maxLines = 1,
+                carpeta.nombre, color = colorTexto ?: tema.colores.textoInicio, fontSize = escritorio.tamanoLetra.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
             )
         }
+    }
+}
+
+/** El ícono propio de una carpeta, si tiene (se vuelve a leer cuando cambia alguno). */
+@Composable
+fun iconoDeCarpeta(lanzador: Lanzador, id: String): androidx.compose.ui.graphics.ImageBitmap? {
+    val version = Personalizados.cambios
+    return remember(id, version) {
+        Personalizados(lanzador).leerIcono(Personalizados.deCarpeta(id), 192)?.asImageBitmap()
     }
 }
 
@@ -478,12 +501,16 @@ private fun Indicador(total: Int, actual: Int) {
 }
 
 @Composable
-private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit) {
+private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit, alAbrirCarpeta: (String) -> Unit) {
     val escritorio = lanzador.escritorio
-    val apps = escritorio.dock.take(escritorio.tamanoDock).mapIndexedNotNull { i, clave ->
-        lanzador.catalogo.buscar(clave)?.takeIf { clave !in escritorio.ocultas }?.let { i to it }
+    val elementos = escritorio.dock.take(escritorio.tamanoDock).withIndex().filter { (_, e) ->
+        when (e) {
+            is Elemento.App -> e.clave !in escritorio.ocultas && lanzador.catalogo.buscar(e.clave) != null
+            is Elemento.Carpeta -> e.claves.any { it !in escritorio.ocultas }
+            is Elemento.Widget -> false
+        }
     }
-    if (apps.isEmpty()) {
+    if (elementos.isEmpty()) {
         Spacer(Modifier.height(16.dp))
         return
     }
@@ -497,9 +524,19 @@ private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val sinNombres = escritorio.copy(nombresInicio = false)
-        apps.forEach { (i, app) ->
+        elementos.forEach { (i, e) ->
             Box(Modifier.weight(1f)) {
-                IconoApp(app, sinNombres, alTocar = { lanzador.abrir(app) }, alMantener = { alMantener(Objetivo.EnDock(i)) })
+                when (e) {
+                    is Elemento.App -> lanzador.catalogo.buscar(e.clave)?.let { app ->
+                        IconoApp(app, sinNombres, alTocar = { lanzador.abrir(app) }, alMantener = { alMantener(Objetivo.EnDock(i)) })
+                    }
+                    is Elemento.Carpeta -> IconoCarpeta(
+                        lanzador, e, sinNombres,
+                        alTocar = { alAbrirCarpeta(e.id) },
+                        alMantener = { alMantener(Objetivo.EnDock(i)) },
+                    )
+                    is Elemento.Widget -> Unit
+                }
             }
         }
     }

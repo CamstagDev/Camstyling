@@ -8,20 +8,35 @@ import org.json.JSONObject
 /** Lo que puede haber en una página del inicio. */
 sealed interface Elemento {
     data class App(val clave: String) : Elemento
-    data class Carpeta(val nombre: String, val claves: List<String>) : Elemento
+    /**
+     * Una carpeta: en una página, en el dock o en el cajón. [id] la encuentra
+     * esté donde esté. [color] (ARGB) cambia su fondo; null = el del tema.
+     * Su ícono propio, si tiene, está en Personalizados con la clave "carpeta:<id>".
+     */
+    data class Carpeta(val nombre: String, val claves: List<String>, val id: String = nuevoId(), val color: Long? = null) : Elemento
     /** Un widget del sistema: ocupa todo el ancho y [filas] alto de celdas. */
     data class Widget(val id: Int, val filas: Int) : Elemento
 
     fun aJson(): JSONObject = when (this) {
         is App -> JSONObject().put("t", "app").put("k", clave)
-        is Carpeta -> JSONObject().put("t", "carpeta").put("n", nombre).put("k", JSONArray(claves))
+        is Carpeta -> JSONObject().put("t", "carpeta").put("n", nombre).put("k", JSONArray(claves)).put("id", id)
+            .apply { if (color != null) put("color", color) }
         is Widget -> JSONObject().put("t", "widget").put("id", id).put("filas", filas)
     }
 
     companion object {
-        fun deJson(j: JSONObject): Elemento? = when (j.optString("t")) {
+        /** Un id corto al azar para una carpeta nueva. */
+        fun nuevoId(): String = java.util.UUID.randomUUID().toString().take(8)
+
+        /** [idPorDefecto]: para carpetas de antes, que no tenían id (fijo, para que no cambie en cada lectura). */
+        fun deJson(j: JSONObject, idPorDefecto: String = nuevoId()): Elemento? = when (j.optString("t")) {
             "app" -> App(j.getString("k"))
-            "carpeta" -> Carpeta(j.optString("n", "Carpeta"), j.getJSONArray("k").let { a -> (0 until a.length()).map { a.getString(it) } })
+            "carpeta" -> Carpeta(
+                j.optString("n", "Carpeta"),
+                j.getJSONArray("k").let { a -> (0 until a.length()).map { a.getString(it) } },
+                j.optString("id").ifEmpty { idPorDefecto },
+                if (j.has("color")) j.getLong("color") else null,
+            )
             "widget" -> Widget(j.getInt("id"), j.optInt("filas", 2).coerceIn(1, 6))
             else -> null
         }
@@ -49,8 +64,11 @@ enum class OrdenCajon(val texto: String) { NOMBRE("Por nombre"), USO("Las más u
  */
 data class Escritorio(
     val paginas: List<List<Elemento>>,
-    val dock: List<String>,
+    /** Apps y carpetas del dock. */
+    val dock: List<Elemento>,
     val ocultas: Set<String>,
+    /** Las carpetas del cajón: aparte de las del inicio. Una app está a lo más en una. */
+    val carpetasCajon: List<Elemento.Carpeta> = emptyList(),
     // Cuadrícula
     val columnas: Int = 5,
     val filas: Int = 6,
@@ -142,22 +160,59 @@ data class Escritorio(
         return conPaginas(sin.filterIndexed { i, p -> p.isNotEmpty() || i == 0 })
     }
 
+    /** Las apps sueltas del dock (sin las de sus carpetas). */
+    val appsDelDock: List<String> get() = dock.filterIsInstance<Elemento.App>().map { it.clave }
+
+    /** Una carpeta por su id, esté en una página, en el dock o en el cajón. */
+    fun carpeta(id: String): Elemento.Carpeta? =
+        (paginas.flatten() + dock + carpetasCajon).firstNotNullOfOrNull { (it as? Elemento.Carpeta)?.takeIf { c -> c.id == id } }
+
+    /** Las carpetas del inicio (páginas y dock), con dónde están, para elegir una. */
+    fun carpetasDelInicio(): List<Pair<Elemento.Carpeta, String>> =
+        paginas.flatMapIndexed { p, pagina -> pagina.filterIsInstance<Elemento.Carpeta>().map { it to "página ${p + 1}" } } +
+            dock.filterIsInstance<Elemento.Carpeta>().map { it to "dock" }
+
+    fun esDelCajon(id: String): Boolean = carpetasCajon.any { it.id == id }
+
+    /**
+     * Cambia una carpeta esté donde esté. Si [cambio] devuelve null o una
+     * carpeta sin apps, la carpeta se quita.
+     */
+    fun conCarpeta(id: String, cambio: (Elemento.Carpeta) -> Elemento.Carpeta?): Escritorio {
+        fun aplicar(e: Elemento): Elemento? =
+            if (e is Elemento.Carpeta && e.id == id) cambio(e)?.takeIf { it.claves.isNotEmpty() } else e
+        return conPaginas(paginas.map { p -> p.mapNotNull(::aplicar) }).copy(
+            dock = dock.mapNotNull(::aplicar),
+            carpetasCajon = carpetasCajon.mapNotNull { aplicar(it) as Elemento.Carpeta? },
+        )
+    }
+
+    /** Mete apps en una carpeta del cajón (y las saca de las otras del cajón: una app va en una sola). */
+    fun aCarpetaDelCajon(id: String, claves: List<String>): Escritorio {
+        val otras = copy(carpetasCajon = carpetasCajon.mapNotNull { c ->
+            if (c.id == id) c else c.copy(claves = c.claves - claves.toSet()).takeIf { it.claves.isNotEmpty() }
+        })
+        return otras.conCarpeta(id) { c -> c.copy(claves = (c.claves + claves).distinct()) }
+    }
+
     /** Saca una app de todas partes (por ejemplo, al desinstalarla). */
-    fun sinApp(clave: String): Escritorio = conPaginas(
-        paginas.map { p ->
-            p.mapNotNull { e ->
-                when (e) {
-                    is Elemento.App -> e.takeIf { it.clave != clave }
-                    is Elemento.Carpeta -> e.copy(claves = e.claves - clave).takeIf { it.claves.isNotEmpty() }
-                    is Elemento.Widget -> e
-                }
-            }
-        },
-    ).copy(dock = dock - clave)
+    fun sinApp(clave: String): Escritorio {
+        fun sin(e: Elemento): Elemento? = when (e) {
+            is Elemento.App -> e.takeIf { it.clave != clave }
+            is Elemento.Carpeta -> e.copy(claves = e.claves - clave).takeIf { it.claves.isNotEmpty() }
+            is Elemento.Widget -> e
+        }
+        return conPaginas(paginas.map { p -> p.mapNotNull(::sin) }).copy(
+            dock = dock.mapNotNull(::sin),
+            carpetasCajon = carpetasCajon.mapNotNull { sin(it) as Elemento.Carpeta? },
+        )
+    }
 
     fun aJson(): JSONObject = JSONObject()
         .put("paginas", JSONArray(paginas.map { p -> JSONArray(p.map { it.aJson() }) }))
-        .put("dock", JSONArray(dock))
+        .put("dock", JSONArray(appsDelDock))
+        .put("dockElementos", JSONArray(dock.map { it.aJson() }))
+        .put("carpetasCajon", JSONArray(carpetasCajon.map { it.aJson() }))
         .put("ocultas", JSONArray(ocultas.toList()))
         .put("columnas", columnas).put("filas", filas).put("columnasCajon", columnasCajon).put("tamanoDock", tamanoDock)
         .put("tamanoIcono", tamanoIcono).put("tamanoLetra", tamanoLetra)
@@ -181,18 +236,24 @@ data class Escritorio(
             val paginas = j.optJSONArray("paginas")?.let { ps ->
                 (0 until ps.length()).map { i ->
                     val p = ps.getJSONArray(i)
-                    (0 until p.length()).mapNotNull { runCatching { Elemento.deJson(p.getJSONObject(it)) }.getOrNull() }
+                    (0 until p.length()).mapNotNull { k -> runCatching { Elemento.deJson(p.getJSONObject(k), "p${i}_$k") }.getOrNull() }
                 }
             }.orEmpty().ifEmpty { listOf(emptyList()) }
             fun lista(nombre: String) = j.optJSONArray(nombre)?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+            fun elementos(nombre: String, prefijo: String) = j.optJSONArray(nombre)?.let { a ->
+                (0 until a.length()).mapNotNull { k -> runCatching { Elemento.deJson(a.getJSONObject(k), "$prefijo$k") }.getOrNull() }
+            }
+            val dock = (elementos("dockElementos", "d") ?: lista("dock").map { Elemento.App(it) })
+                .filter { it !is Elemento.Widget }
             fun accion(nombre: String, porDefecto: Accion) =
                 runCatching { Accion.valueOf(j.optString(nombre)) }.getOrDefault(porDefecto)
             val b = NUEVO
             val columnas = j.optInt("columnas", b.columnas).coerceIn(3, 8)
             return Escritorio(
                 paginas = paginas,
-                dock = lista("dock"),
+                dock = dock,
                 ocultas = lista("ocultas").toSet(),
+                carpetasCajon = elementos("carpetasCajon", "k").orEmpty().filterIsInstance<Elemento.Carpeta>(),
                 columnas = columnas,
                 filas = j.optInt("filas", b.filas).coerceIn(3, 9),
                 columnasCajon = j.optInt("columnasCajon", columnas).coerceIn(3, 8),
