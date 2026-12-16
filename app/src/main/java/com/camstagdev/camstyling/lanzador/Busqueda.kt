@@ -55,7 +55,7 @@ object Busqueda {
         Ajuste("Sonido", "sonido volumen tono vibracion", Settings.ACTION_SOUND_SETTINGS),
         Ajuste("Batería", "bateria ahorro energia carga", Intent.ACTION_POWER_USAGE_SUMMARY),
         Ajuste("Apps", "apps aplicaciones", Settings.ACTION_APPLICATION_SETTINGS),
-        Ajuste("Notificaciones", "notificaciones avisos", Settings.ACTION_NOTIFICATION_SETTINGS),
+        Ajuste("Notificaciones", "notificaciones avisos", "android.settings.NOTIFICATION_SETTINGS"),
         Ajuste("Almacenamiento", "almacenamiento memoria espacio", Settings.ACTION_INTERNAL_STORAGE_SETTINGS),
         Ajuste("Ubicación", "ubicacion gps localizacion", Settings.ACTION_LOCATION_SOURCE_SETTINGS),
         Ajuste("Seguridad", "seguridad bloqueo pin huella contrasena", Settings.ACTION_SECURITY_SETTINGS),
