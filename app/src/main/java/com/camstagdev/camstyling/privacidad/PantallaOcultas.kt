@@ -58,7 +58,7 @@ import com.camstagdev.camstyling.ui.Tarjeta
 import com.camstagdev.camstyling.ui.Titulo
 import kotlinx.coroutines.delay
 
-private enum class Etapa { CREAR, DESBLOQUEAR, ABIERTA, CAMBIAR }
+private enum class Etapa { CREAR, DESBLOQUEAR, ABIERTA, CAMBIAR, RESTABLECER }
 
 /**
  * Las apps ocultas: no salen en el inicio, el cajón ni la búsqueda. Solo
@@ -101,7 +101,7 @@ fun PantallaOcultas(vecesAlFrente: Int, alVolver: () -> Unit) {
                 Etapa.CREAR -> NuevaContrasena(
                     titulo = "Crea una contraseña",
                     explicacion = "Para ocultar apps primero hace falta una contraseña: se pide cada vez que entras aquí. " +
-                        "Guárdala bien: si la olvidas, se puede borrar, pero todas las apps ocultas vuelven a verse.",
+                        "Si la olvidas, puedes poner otra confirmando con el bloqueo del teléfono (PIN, patrón o huella).",
                     alListo = { Contrasena.crear(contexto, it); abiertaEn = vecesAlFrente; etapa = Etapa.ABIERTA },
                     alCancelar = null,
                 )
@@ -111,14 +111,15 @@ fun PantallaOcultas(vecesAlFrente: Int, alVolver: () -> Unit) {
                     alListo = { Contrasena.crear(contexto, it); etapa = Etapa.ABIERTA },
                     alCancelar = { etapa = Etapa.ABIERTA },
                 )
+                Etapa.RESTABLECER -> NuevaContrasena(
+                    titulo = "Pon una contraseña nueva",
+                    explicacion = "Confirmaste con el bloqueo del teléfono. Las apps ocultas siguen ocultas.",
+                    alListo = { Contrasena.crear(contexto, it); abiertaEn = vecesAlFrente; etapa = Etapa.ABIERTA },
+                    alCancelar = { etapa = Etapa.DESBLOQUEAR },
+                )
                 Etapa.DESBLOQUEAR -> Desbloquear(
                     alAbrir = { abiertaEn = vecesAlFrente; etapa = Etapa.ABIERTA },
-                    alOlvidar = {
-                        val almacen = AlmacenEscritorio(contexto)
-                        almacen.guardar(almacen.leer().copy(ocultas = emptySet()))
-                        Contrasena.borrar(contexto)
-                        etapa = Etapa.CREAR
-                    },
+                    alRestablecer = { abiertaEn = vecesAlFrente; etapa = Etapa.RESTABLECER },
                 )
                 Etapa.ABIERTA -> ListaDeApps(alCambiarContrasena = { etapa = Etapa.CAMBIAR })
             }
@@ -172,12 +173,13 @@ private fun NuevaContrasena(titulo: String, explicacion: String, alListo: (Strin
 }
 
 @Composable
-private fun Desbloquear(alAbrir: () -> Unit, alOlvidar: () -> Unit) {
+private fun Desbloquear(alAbrir: () -> Unit, alRestablecer: () -> Unit) {
     val contexto = LocalContext.current
     var texto by remember { mutableStateOf("") }
     var fallos by remember { mutableIntStateOf(0) }
     var esperar by remember { mutableIntStateOf(0) }
-    var olvidando by remember { mutableStateOf(false) }
+    var sinBloqueo by remember { mutableStateOf(false) }
+    var aviso by remember { mutableStateOf<String?>(null) }
 
     // Después de 5 fallos, 30 segundos de espera.
     LaunchedEffect(esperar) {
@@ -202,15 +204,31 @@ private fun Desbloquear(alAbrir: () -> Unit, alOlvidar: () -> Unit) {
         fallos > 0 -> Text("No es esa.", color = MaterialTheme.colorScheme.error)
     }
     FilledTonalButton(onClick = ::probar, enabled = esperar == 0) { Text("Abrir") }
-    TextButton(onClick = { olvidando = true }) { Text("Olvidé la contraseña") }
+    TextButton(onClick = {
+        if (BloqueoDelTelefono.hay(contexto)) {
+            BloqueoDelTelefono.pedir(
+                contexto,
+                "Para poner una contraseña nueva a las apps ocultas.",
+                alPasar = alRestablecer,
+                alFallar = { aviso = it },
+            )
+        } else {
+            sinBloqueo = true
+        }
+    }) { Text("Olvidé la contraseña") }
+    aviso?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-    if (olvidando) {
+    if (sinBloqueo) {
         AlertDialog(
-            onDismissRequest = { olvidando = false },
-            title = { Text("¿Borrar la contraseña?") },
-            text = { Text("No se puede recuperar. Se borra y todas las apps ocultas vuelven a verse en el inicio y el cajón. Después puedes crear otra.") },
-            confirmButton = { TextButton(onClick = { olvidando = false; alOlvidar() }) { Text("Borrar y mostrar todo") } },
-            dismissButton = { TextButton(onClick = { olvidando = false }) { Text("Cancelar") } },
+            onDismissRequest = { sinBloqueo = false },
+            title = { Text("El teléfono no tiene bloqueo") },
+            text = {
+                Text(
+                    "Para poner otra contraseña hay que confirmar con el PIN, patrón o huella del teléfono, y no tiene ninguno. " +
+                        "Ponle uno en los ajustes del teléfono (Seguridad > Bloqueo de pantalla) y vuelve a intentarlo.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { sinBloqueo = false }) { Text("Entendido") } },
         )
     }
 }
@@ -258,7 +276,7 @@ private fun ListaDeApps(alCambiarContrasena: () -> Unit) {
         }
         item {
             Tarjeta {
-                Explicacion("La contraseña se pide cada vez que entras. Si la olvidas, se puede borrar, pero las ocultas vuelven a verse.")
+                Explicacion("La contraseña se pide cada vez que entras. Si la olvidas, puedes poner otra confirmando con el bloqueo del teléfono; las ocultas siguen ocultas.")
                 OutlinedButton(onClick = alCambiarContrasena) { Text("Cambiar la contraseña") }
             }
         }

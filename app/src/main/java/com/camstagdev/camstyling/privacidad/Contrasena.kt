@@ -39,8 +39,6 @@ object Contrasena {
         return MessageDigest.isEqual(guardada, huella(texto, sal, p.getInt("vueltas", VUELTAS)))
     }
 
-    fun borrar(contexto: Context) = prefs(contexto).edit { clear() }
-
     private fun huella(texto: String, sal: ByteArray, vueltas: Int): ByteArray {
         val spec = PBEKeySpec(texto.toCharArray(), sal, vueltas, 256)
         return try {
