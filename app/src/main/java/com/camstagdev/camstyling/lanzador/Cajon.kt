@@ -46,7 +46,7 @@ import kotlinx.coroutines.withContext
 
 /** Todas las apps por nombre, con buscador. Se abre deslizando hacia arriba. */
 @Composable
-fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMantener: (Objetivo) -> Unit) {
+fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMantener: (Objetivo) -> Unit, alAbrirCarpeta: (String) -> Unit) {
     val escritorio = lanzador.escritorio
     val catalogo = lanzador.catalogo
     var busqueda by remember { mutableStateOf("") }
@@ -70,8 +70,14 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
         if (escritorio.buscarAjustes) addAll(Busqueda.ajustes(busqueda))
     }
     val usos = lanzador.usos
+    // Sin buscar, las apps de las carpetas del cajón van dentro de su carpeta; buscando, salen todas.
+    val enCarpetas = if (texto.isEmpty()) escritorio.carpetasCajon.flatMap { it.claves }.toSet() else emptySet()
+    val carpetas = escritorio.carpetasCajon
+        .filter { c -> c.claves.any { it !in escritorio.ocultas } && (texto.isEmpty() || sinAcentos(c.nombre).contains(texto, ignoreCase = true)) }
+        .sortedBy { it.nombre.lowercase() }
     val visibles = catalogo.apps.filter { app ->
-        app.clave !in escritorio.ocultas && (texto.isEmpty() || sinAcentos(app.etiqueta).contains(texto, ignoreCase = true))
+        app.clave !in escritorio.ocultas && app.clave !in enCarpetas &&
+            (texto.isEmpty() || sinAcentos(app.etiqueta).contains(texto, ignoreCase = true))
     }.let { lista ->
         if (escritorio.ordenCajon == OrdenCajon.USO) lista.sortedByDescending { usos[it.clave] ?: 0 } else lista
     }
@@ -121,6 +127,13 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
             val calculo = otros.firstOrNull()?.takeIf { it.icono == Icons.Outlined.Calculate }
             if (calculo != null) {
                 item(key = "calculo", span = { GridItemSpan(maxLineSpan) }) { FilaResultado(calculo) { calculo.accion(lanzador) } }
+            }
+            items(carpetas, key = { "carpeta-" + it.id }) { c ->
+                IconoCarpeta(
+                    lanzador, c, comoSeVe,
+                    alTocar = { alAbrirCarpeta(c.id) },
+                    alMantener = { alMantener(Objetivo.CarpetaDelCajon(c.id)) },
+                )
             }
             items(visibles, key = { it.clave }) { app ->
                 IconoApp(app, comoSeVe, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })

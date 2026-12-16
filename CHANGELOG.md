@@ -6,6 +6,17 @@ la versión nueva.
 
 ## Sin publicar
 
+- **Carpetas en el cajón de apps**, aparte de las del inicio: mantener
+  presionada una app > "Meter en una carpeta del cajón". Van primero (por
+  nombre) en los dos órdenes, y el buscador sigue encontrando las apps que
+  están adentro. Una app va en una sola carpeta del cajón.
+- Carpetas del inicio: **agregar o quitar varias apps a la vez** (casillas
+  con buscador), meter una app en una carpeta **de cualquier página o del
+  dock**, **ordenar** las apps de adentro ("Mover antes/después") y
+  **carpetas en el dock**.
+- Cada carpeta puede tener **su color y su ícono** (una imagen o un dibujo
+  de un paquete de íconos). En los temas: colores `carpeta` y
+  `carpetaAbierta`, y `formas.carpeta` (esquinas en porcentaje).
 - Inicio: **búsqueda más útil**, toda sin internet. El buscador del cajón
   también calcula ("12*3+4", "15% de 80"), convierte unidades ("10 km a
   mi", "30 c a f", "2 gb a mb", "5 lb en kg"), abre ajustes del teléfono

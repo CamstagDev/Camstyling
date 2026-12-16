@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.graphics.scale
@@ -55,6 +58,7 @@ class Personalizados(contexto: Context) {
     fun quitarIcono(clave: String) {
         icono(clave)?.delete()
         prefs.edit { remove("icono:$clave") }
+        cambios++
     }
 
     private fun guardar(clave: String, imagen: Bitmap) {
@@ -64,9 +68,17 @@ class Personalizados(contexto: Context) {
         val nombre = "${Integer.toHexString(clave.hashCode())}-${System.currentTimeMillis()}.png"
         File(carpeta, nombre).outputStream().use { imagen.compress(Bitmap.CompressFormat.PNG, 100, it) }
         prefs.edit { putString("icono:$clave", nombre) }
+        cambios++
     }
 
     companion object {
         const val LADO = 192
+
+        /** Sube cada vez que cambia un ícono propio, para volver a dibujarlo. */
+        var cambios by mutableIntStateOf(0)
+            private set
+
+        /** La clave del ícono propio de una carpeta. */
+        fun deCarpeta(id: String) = "carpeta:$id"
     }
 }

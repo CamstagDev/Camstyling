@@ -114,7 +114,7 @@ fun DialogoEditarApp(lanzador: Lanzador, app: AppDeInicio, alCerrar: () -> Unit)
 
 /** Elegir un paquete de íconos instalado y uno de sus dibujos, con buscador. */
 @Composable
-private fun ElegirDePaquete(alElegir: (PaqueteDeIconos, String) -> Unit, alCerrar: () -> Unit) {
+internal fun ElegirDePaquete(alElegir: (PaqueteDeIconos, String) -> Unit, alCerrar: () -> Unit) {
     val contexto = LocalContext.current
     val instalados = remember { PaqueteDeIconos.instalados(contexto) }
     var elegido by remember { mutableStateOf<String?>(instalados.singleOrNull()?.first) }

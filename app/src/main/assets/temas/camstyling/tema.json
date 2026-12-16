@@ -22,14 +22,17 @@
     "dock": "#24FFFFFF",
     "cajon": "#F2101114",
     "punto": "#FF5A5F",
-    "sobrePunto": "#FFFFFF"
+    "sobrePunto": "#FFFFFF",
+    "carpeta": "#40FFFFFF",
+    "carpetaAbierta": "#181A22"
   },
   "formas": {
     "panel": 28,
     "tarjeta": 22,
     "interruptor": 20,
     "barra": 16,
-    "dock": 28
+    "dock": 28,
+    "carpeta": 33
   },
   "letra": {
     "familia": "sans",
