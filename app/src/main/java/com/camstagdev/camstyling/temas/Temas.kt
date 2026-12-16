@@ -58,6 +58,13 @@ object Temas {
         return tema
     }
 
+    /** Vuelve a leer el tema elegido (por ejemplo, después de restaurar un respaldo). */
+    fun recargar(contexto: Context) {
+        actual = null
+        cargar(contexto)
+        cambios++
+    }
+
     fun elegir(contexto: Context, id: String) {
         val tema = leer(contexto, id) ?: return
         prefs(contexto).edit { putString("elegido", id) }

@@ -67,6 +67,7 @@ class Lanzador : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        ModoSeguro.vigilar(this)
         almacen = AlmacenEscritorio(this)
         escritorio = almacen.leer()
         catalogo = Catalogo(this, alcance)
@@ -74,11 +75,33 @@ class Lanzador : ComponentActivity() {
         widgets.alMantener = { widgetMantenido = it }
         catalogo.empezar()
         usos = prefsUsos.all.mapNotNull { (k, v) -> (v as? Int)?.let { k to it } }.toMap()
-        setContent { TemaCamstyling { PantallaLanzador(this) } }
+        mostrar()
+    }
+
+    /** Si el inicio está en modo seguro (se cayó varias veces seguidas). */
+    var seguro by mutableStateOf(false)
+        private set
+
+    private fun mostrar() {
+        seguro = ModoSeguro.activo(this)
+        setContent {
+            if (seguro) {
+                InicioSeguro(this, alSalir = { ModoSeguro.salir(this); seguro = false })
+            } else {
+                TemaCamstyling { PantallaLanzador(this) }
+            }
+        }
+    }
+
+    /** Borra páginas, dock, carpetas y widgets; las apps ocultas y los ajustes de la cuadrícula se quedan. */
+    fun restablecerDiseno() {
+        escritorio.paginas.flatten().filterIsInstance<Elemento.Widget>().forEach { widgets.borrar(it.id) }
+        cambiar(escritorio.copy(paginas = listOf(emptyList()), dock = emptyList(), armado = false))
     }
 
     override fun onStart() {
         super.onStart()
+        ModoSeguro.inicioVisible = true
         widgets.empezar()
     }
 
@@ -91,6 +114,7 @@ class Lanzador : ComponentActivity() {
     }
 
     override fun onStop() {
+        ModoSeguro.inicioVisible = false
         widgets.terminar()
         super.onStop()
     }

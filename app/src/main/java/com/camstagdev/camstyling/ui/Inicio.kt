@@ -159,7 +159,7 @@ private fun TarjetaRespaldo() {
         }
     }
 
-    val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { destino: Uri? ->
+    val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { destino: Uri? ->
         if (destino != null) hacer({ Respaldo.guardar(contexto, destino) }, "Respaldo guardado")
     }
     val restaurar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { origen: Uri? ->
@@ -169,13 +169,14 @@ private fun TarjetaRespaldo() {
     Tarjeta {
         Text("Respaldo", style = MaterialTheme.typography.titleMedium)
         Explicacion(
-            "Guarda en un archivo todas tus reglas, patrones, perfiles y ajustes de fondos, avisos y " +
-                "adicionales. Restaurar reemplaza los de ahora. Los tonos y las carpetas elegidas siguen " +
-                "dependiendo de que existan en el teléfono.",
+            "Guarda en un archivo todo: reglas, patrones, perfiles, fondos, avisos, adicionales, el inicio " +
+                "(páginas, dock, carpetas, widgets y ajustes), los temas, el panel y los íconos y nombres propios. " +
+                "Restaurar reemplaza lo de ahora. No guarda cuáles apps están ocultas ni su contraseña. Los tonos, " +
+                "las carpetas elegidas y los widgets dependen de que existan en el teléfono.",
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(onClick = { guardar.launch("camstyling-respaldo.json") }) { Text("Guardar") }
-            OutlinedButton(onClick = { restaurar.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
+            FilledTonalButton(onClick = { guardar.launch("camstyling-respaldo.zip") }) { Text("Guardar") }
+            OutlinedButton(onClick = { restaurar.launch(arrayOf("application/zip", "application/json", "text/plain", "application/octet-stream")) }) {
                 Text("Restaurar")
             }
         }
