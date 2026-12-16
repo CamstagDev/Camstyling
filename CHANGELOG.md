@@ -6,6 +6,15 @@ la versión nueva.
 
 ## Sin publicar
 
+- Inicio: **modo seguro**. Si se cae dos veces en dos minutos (un tema
+  roto, un diseño que no se puede dibujar), abre un inicio mínimo sin tema
+  con todas las apps, "Restablecer tema", "Restablecer diseño" y "Volver al
+  inicio normal", en vez de quedarse en negro.
+- **Respaldo completo** en un .zip: además de los ajustes, el inicio
+  (páginas, dock, carpetas, widgets, cuadrícula y gestos), el tema elegido,
+  los temas importados, el panel y los íconos y nombres propios. Los
+  widgets que ya no existen se quitan al restaurar. No guarda cuáles apps
+  están ocultas ni su contraseña. Los .json de antes se siguen restaurando.
 - **Apps ocultas** con contraseña: un módulo nuevo en Camstyling. Las apps
   ocultas no salen en el inicio, el dock, las carpetas, el cajón ni la
   búsqueda; solo se ven, se abren y se ocultan o muestran desde ese módulo.

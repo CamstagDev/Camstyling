@@ -102,7 +102,16 @@ letra (Android no deja cambiarlos desde una app sin root).
 
 ### Respaldo
 
-Todos los ajustes a un archivo, y de vuelta.
+Todos los ajustes a un archivo .zip, y de vuelta: también el inicio
+(páginas, dock, carpetas, widgets), el tema elegido, los temas importados,
+el panel y los íconos y nombres propios. No guarda cuáles apps están
+ocultas ni su contraseña. Los respaldos .json de antes se pueden restaurar.
+
+### Modo seguro
+
+Si el inicio se cae dos veces en dos minutos, abre un inicio mínimo sin tema
+con todas las apps y botones para restablecer el tema o el diseño. Un tema
+roto nunca deja la pantalla de inicio en negro.
 
 Estado de cada uno: ver CHANGELOG.md.
 
