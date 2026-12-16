@@ -64,6 +64,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.camstagdev.camstyling.panel.PanelRapido
+import com.camstagdev.camstyling.temas.LocalTema
+import com.camstagdev.camstyling.temas.Temas
+import com.camstagdev.camstyling.temas.formaDeIcono
+import com.camstagdev.camstyling.temas.tipoDeLetra
 import kotlinx.coroutines.launch
 
 /** Dónde está lo que se mantuvo presionado, para saber qué ofrecer en el menú. */
@@ -90,6 +95,8 @@ fun PantallaLanzador(lanzador: Lanzador) {
     val umbral = with(LocalDensity.current) { 80.dp.toPx() }
 
     LaunchedEffect(catalogo.cargado) { lanzador.armarSiHaceFalta() }
+    // El paquete de íconos del tema (o el elegido aparte en Temas).
+    LaunchedEffect(Temas.paqueteEnUso) { catalogo.usarPaquete(Temas.paqueteEnUso) }
     LaunchedEffect(lanzador.vueltasAlInicio) {
         cajon = false; menu = null; carpeta = null; eligiendoWidget = false; ajustes = false; panel = false
         if (paginas.pageCount > 0) paginas.animateScrollToPage(0)
@@ -142,7 +149,7 @@ fun PantallaLanzador(lanzador: Lanzador) {
         }
         AnimatedVisibility(panel, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
             BackHandler { panel = false }
-            PanelProvisional(lanzador, alCerrar = { panel = false })
+            PanelRapido(enSistema = false, alCerrar = { panel = false })
         }
     }
 
@@ -186,8 +193,21 @@ fun Modifier.margenesDeInicio(): Modifier = this
 /** Hora y fecha. TextClock se actualiza solo una vez por minuto, sin trabajo extra. */
 @Composable
 private fun Reloj() {
-    val blanco = Color.White.toArgb()
+    val tema = LocalTema.current
+    val blanco = tema.colores.textoInicio.toArgb()
+    val sombra = if (tema.inicio.sombraTexto) 0x66000000 else 0
+    val tamano = tema.inicio.tamanoReloj.toFloat()
+    val letra = remember(tema.id) { tipoDeLetra(tema) }
     AndroidView(
+        update = { v ->
+            val grupo = v as LinearLayout
+            (0 until grupo.childCount).map { grupo.getChildAt(it) as TextClock }.forEachIndexed { i, t ->
+                t.setTextColor(blanco)
+                t.typeface = letra
+                t.setShadowLayer(if (i == 0) 8f else 6f, 0f, if (i == 0) 2f else 1f, sombra)
+                if (i == 0) t.textSize = tamano
+            }
+        },
         factory = { ctx ->
             LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
@@ -261,7 +281,7 @@ private fun Pagina(
             Text(
                 "Desliza hacia arriba para ver tus apps.\nMantén presionada una para agregarla aquí.\n" +
                     "Mantén presionado un espacio vacío para los ajustes y los widgets.",
-                color = Color.White.copy(alpha = 0.85f),
+                color = LocalTema.current.colores.textoInicio.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -287,7 +307,9 @@ private fun VistaDeWidget(lanzador: Lanzador, e: Elemento.Widget, modifier: Modi
 }
 
 @Composable
-fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMantener: () -> Unit, colorTexto: Color = Color.White) {
+fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMantener: () -> Unit, colorTexto: Color? = null) {
+    val tema = LocalTema.current
+    val forma = remember(tema.iconos.forma) { formaDeIcono(tema.iconos.forma) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -296,11 +318,14 @@ fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMa
             .combinedClickable(onClick = alTocar, onLongClick = alMantener)
             .padding(vertical = 10.dp, horizontal = 2.dp),
     ) {
-        Image(app.icono, contentDescription = app.etiqueta, modifier = Modifier.size(escritorio.tamanoIcono.dp))
+        Image(
+            app.icono, contentDescription = app.etiqueta,
+            modifier = Modifier.size(escritorio.tamanoIcono.dp).let { m -> if (forma != null) m.clip(forma) else m },
+        )
         if (escritorio.conNombres) {
             Text(
                 app.etiqueta,
-                color = colorTexto,
+                color = colorTexto ?: tema.colores.textoInicio,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -334,7 +359,7 @@ private fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alTocar:
         }
         if (escritorio.conNombres) {
             Text(
-                carpeta.nombre, color = Color.White, fontSize = 12.sp, maxLines = 1,
+                carpeta.nombre, color = LocalTema.current.colores.textoInicio, fontSize = 12.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -365,8 +390,8 @@ private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(Color.White.copy(alpha = 0.14f))
+            .clip(RoundedCornerShape(LocalTema.current.formas.dock.dp))
+            .background(LocalTema.current.colores.dock)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

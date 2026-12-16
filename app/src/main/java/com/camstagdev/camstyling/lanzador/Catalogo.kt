@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import com.camstagdev.camstyling.temas.PaqueteDeIconos
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -56,6 +57,19 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
         private set
 
     private var porClave: Map<String, AppDeInicio> = emptyMap()
+
+    /** El paquete de íconos en uso (del tema o elegido aparte), o null para los de cada app. */
+    private var iconos: PaqueteDeIconos? = null
+
+    /** Cambia el paquete de íconos y vuelve a dibujar todos. */
+    fun usarPaquete(paquete: String?) {
+        if (paquete == iconos?.paquete) return
+        alcance.launch {
+            iconos = paquete?.let { withContext(Dispatchers.IO) { PaqueteDeIconos.cargar(app, it) } }
+            porClave = emptyMap()
+            recargar()
+        }
+    }
     private var carga: Job? = null
 
     fun buscar(clave: String): AppDeInicio? = porClave[clave]
@@ -101,8 +115,10 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
         }.sortedBy { it.etiqueta.lowercase() }
     }
 
-    private fun icono(info: LauncherActivityInfo): ImageBitmap =
-        info.getBadgedIcon(0).toBitmap(tamanoIcono, tamanoIcono).asImageBitmap()
+    private fun icono(info: LauncherActivityInfo): ImageBitmap {
+        val delPaquete = iconos?.icono(info.componentName)?.let { app.packageManager.getUserBadgedIcon(it, info.user) }
+        return (delPaquete ?: info.getBadgedIcon(0)).toBitmap(tamanoIcono, tamanoIcono).asImageBitmap()
+    }
 
     fun clave(componente: ComponentName, usuario: UserHandle): String =
         "${componente.flattenToString()}#${usuarios.getSerialNumberForUser(usuario)}"

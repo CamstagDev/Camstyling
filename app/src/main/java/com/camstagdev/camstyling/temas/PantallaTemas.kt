@@ -1,0 +1,198 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+
+package com.camstagdev.camstyling.temas
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.panel.AjustesDelPanel
+import com.camstagdev.camstyling.panel.LadoDelPanel
+import com.camstagdev.camstyling.panel.ServicioPanel
+import com.camstagdev.camstyling.ui.Explicacion
+import com.camstagdev.camstyling.ui.Modulo
+import com.camstagdev.camstyling.ui.Tarjeta
+import com.camstagdev.camstyling.ui.TarjetaPermiso
+import com.camstagdev.camstyling.ui.Titulo
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Elegir, importar y borrar temas; el panel en todo el teléfono; el paquete de íconos. */
+@Composable
+fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
+    val contexto = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    val actual = Temas.actual ?: remember { Temas.cargar(contexto) }
+    val lista = remember(Temas.cambios, actual.id) { Temas.todos(contexto) }
+    val paquetes = remember(vecesAlFrente) { PaqueteDeIconos.instalados(contexto) }
+    val ajustes = remember { AjustesDelPanel(contexto) }
+    var cambios by remember { mutableIntStateOf(0) }
+    val servicio = remember(vecesAlFrente) { ServicioPanel.activo != null }
+    val enTodo = remember(cambios) { ajustes.enTodoElTelefono }
+    val lado = remember(cambios) { ajustes.lado }
+    val atenuacion = remember(cambios) { ajustes.atenuacion }
+
+    fun avisar(texto: String) = Toast.makeText(contexto, texto, Toast.LENGTH_LONG).show()
+
+    val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        alcance.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { Temas.importar(contexto, uri) } }
+            r.onSuccess { avisar("Tema \"${it.nombre}\" importado") }.onFailure { avisar(it.message ?: "No se pudo importar") }
+        }
+    }
+    val plantilla = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        alcance.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching { contexto.contentResolver.openOutputStream(uri).use { Temas.guardarPlantilla(contexto, it ?: error("No se pudo escribir")) } }
+            }
+            avisar(if (r.isSuccess) "Plantilla guardada: descomprímela, edita tema.json y vuelve a comprimir" else r.exceptionOrNull()?.message ?: "No se pudo")
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Temas") },
+                navigationIcon = { IconButton(onClick = alVolver) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver") } },
+            )
+        },
+    ) { margen ->
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(margen)) {
+            item { Explicacion(Modulo.TEMAS.descripcion) }
+
+            item { Titulo("Panel") }
+            item {
+                TarjetaPermiso(
+                    titulo = "Panel en todas las apps",
+                    explicacion = "En el inicio el panel baja siempre. Para que baje sobre cualquier app, prende \"Camstyling\" en " +
+                        "Accesibilidad: solo dibuja una franja invisible arriba de la pantalla, no lee lo que hay en ella.",
+                    concedido = servicio,
+                    alConceder = { contexto.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                )
+            }
+            item {
+                Tarjeta {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Deslizar desde arriba abre el panel", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Switch(checked = enTodo, onCheckedChange = { ajustes.enTodoElTelefono = it; cambios++ })
+                    }
+                    Explicacion("La otra parte de arriba sigue bajando la barra del sistema.")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LadoDelPanel.entries.forEach { l ->
+                            FilterChip(selected = l == lado, onClick = { ajustes.lado = l; cambios++ }, label = { Text(l.texto) })
+                        }
+                    }
+                    Text("\"Atenuar más\": $atenuacion %", style = MaterialTheme.typography.bodyLarge)
+                    Slider(
+                        value = atenuacion.toFloat(), valueRange = 20f..80f, steps = 11,
+                        onValueChange = { ajustes.atenuacion = it.toInt(); cambios++ },
+                    )
+                    if (servicio) OutlinedButton(onClick = { ServicioPanel.activo?.abrirPanel() }) { Text("Probar el panel") }
+                }
+            }
+
+            item { Titulo("Temas") }
+            items(lista, key = { it.id }) { t -> TarjetaTema(t, elegido = t.id == actual.id, alUsar = { Temas.elegir(contexto, t.id) }, alBorrar = { Temas.borrar(contexto, t.id) }) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = { importar.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }) {
+                        Text("Importar (.zip)")
+                    }
+                    OutlinedButton(onClick = { plantilla.launch("mi-tema.zip") }) { Text("Guardar plantilla") }
+                }
+            }
+            item {
+                Explicacion(
+                    "Un tema es una carpeta comprimida con un tema.json (colores, formas, letra, qué lleva el panel y en qué " +
+                        "orden) y, si quiere, imágenes y letras. La plantilla trae el tema de la app y la guía para hacer uno.",
+                )
+            }
+
+            item { Titulo("Íconos") }
+            item {
+                Tarjeta {
+                    Explicacion("Un paquete de íconos instalado (de los que sirven para Nova) en lugar de los de cada app.")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = Temas.paqueteIconos == null, onClick = { Temas.elegirPaquete(contexto, null) }, label = { Text("Los del tema") })
+                        FilterChip(selected = Temas.paqueteIconos == "", onClick = { Temas.elegirPaquete(contexto, "") }, label = { Text("Los de cada app") })
+                        paquetes.forEach { (p, nombre) ->
+                            FilterChip(selected = Temas.paqueteIconos == p, onClick = { Temas.elegirPaquete(contexto, p) }, label = { Text(nombre) })
+                        }
+                    }
+                    if (paquetes.isEmpty()) Explicacion("No hay paquetes de íconos instalados.")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar: () -> Unit) {
+    Tarjeta {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(t.nombre, style = MaterialTheme.typography.titleMedium)
+                if (t.autor.isNotBlank()) Explicacion("de ${t.autor}")
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf(t.colores.fondoPanel, t.colores.tarjeta, t.colores.apagado, t.colores.encendido, t.colores.acento).forEach { Muestra(it) }
+            }
+        }
+        if (t.descripcion.isNotBlank()) Explicacion(t.descripcion)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (elegido) OutlinedButton(onClick = {}, enabled = false) { Text("En uso") }
+            else FilledTonalButton(onClick = alUsar) { Text("Usar") }
+            if (t.id != Temas.PREDETERMINADO) OutlinedButton(onClick = alBorrar) { Text("Borrar") }
+        }
+    }
+}
+
+@Composable
+private fun Muestra(color: Color) {
+    Box(Modifier.size(22.dp).clip(CircleShape).background(color).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape))
+}

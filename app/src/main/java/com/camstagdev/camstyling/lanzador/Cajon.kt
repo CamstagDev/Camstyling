@@ -35,6 +35,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.temas.LocalTema
 import java.text.Normalizer
 
 /** Todas las apps por nombre, con buscador. Se abre deslizando hacia arriba. */
@@ -56,7 +57,8 @@ fun Cajon(lanzador: Lanzador, alCerrar: () -> Unit, alMantener: (Objetivo) -> Un
         alCerrar()
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xF2101114)).margenesDeInicio()) {
+    val tema = LocalTema.current
+    Column(Modifier.fillMaxSize().background(tema.colores.cajon).margenesDeInicio()) {
         // La manija: deslizarla hacia abajo cierra el cajón.
         Box(
             Modifier.fillMaxWidth().height(36.dp).pointerInput(Unit) {

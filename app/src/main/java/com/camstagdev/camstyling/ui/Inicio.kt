@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.Vibration
@@ -82,6 +83,11 @@ enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageV
         "Avisos",
         "Historial de notificaciones, recordatorio de lo que sigue sin abrir y linterna al llegar algo importante.",
         Icons.Outlined.NotificationsActive,
+    ),
+    TEMAS(
+        "Temas",
+        "Colores, formas, letra e íconos del inicio y del panel que baja desde arriba. Elige, importa o empieza uno.",
+        Icons.Outlined.Palette,
     ),
     ADICIONALES(
         "Adicionales",

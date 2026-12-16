@@ -3,4 +3,5 @@
     <string name="app_name">Camstyling</string>
     <string name="widget_titulo">Perfil</string>
     <string name="widget_descripcion">Muestra el perfil de ahora. Tócalo para pasar al siguiente.</string>
+    <string name="servicio_panel_descripcion">Abre el panel de Camstyling al deslizar desde arriba en cualquier app, y permite "Atenuar más", la captura y el bloqueo desde el panel. Solo dibuja sobre la pantalla: no lee el contenido de las apps ni lo que escribes.</string>
 </resources>
