@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -104,8 +105,15 @@ enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageV
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PantallaInicio(vecesAlFrente: Int, alAbrir: (Modulo) -> Unit) {
-    Scaffold(topBar = { TopAppBar(title = { Text("Camstyling") }) }) { margen ->
+fun PantallaInicio(vecesAlFrente: Int, alAbrir: (Modulo) -> Unit, alGuia: () -> Unit) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Camstyling") },
+                actions = { TextButton(onClick = alGuia) { Text("Guía de inicio") } },
+            )
+        },
+    ) { margen ->
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

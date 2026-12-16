@@ -107,6 +107,15 @@ Todos los ajustes a un archivo .zip, y de vuelta: también el inicio
 el panel y los íconos y nombres propios. No guarda cuáles apps están
 ocultas ni su contraseña. Los respaldos .json de antes se pueden restaurar.
 
+### Búsqueda y De un vistazo
+
+- El buscador del cajón calcula, convierte unidades, abre ajustes del
+  teléfono y busca contactos, todo sin internet.
+- "De un vistazo" bajo la hora: la próxima alarma y el próximo evento del
+  calendario (opcional).
+- Puntos de notificación en los íconos, y el ícono y el nombre de cada app
+  se pueden cambiar uno por uno.
+
 ### Modo seguro
 
 Si el inicio se cae dos veces en dos minutos, abre un inicio mínimo sin tema

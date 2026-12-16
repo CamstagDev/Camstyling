@@ -2,6 +2,9 @@
 
 package com.camstagdev.camstyling.lanzador
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -154,6 +157,41 @@ fun AjustesDelInicio(lanzador: Lanzador, paginaActual: Int, alCerrar: () -> Unit
                     Interruptor("Abrir el teclado al abrir el cajón", e.tecladoCajon) { cambiar(e.copy(tecladoCajon = it)) }
                     OutlinedButton(onClick = { alCerrar(); lanzador.abrirAjustes(Modulo.OCULTAS) }) { Text("Apps ocultas") }
                     Explicacion("Las apps ocultas no salen en el inicio, el cajón ni la búsqueda. Se ven y se cambian en Camstyling, con contraseña.")
+                }
+            }
+
+            item { Titulo("Búsqueda") }
+            item {
+                val pedirContactos = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { dado ->
+                    if (dado) cambiar(lanzador.escritorio.copy(buscarContactos = true))
+                }
+                Tarjeta {
+                    Interruptor("Cuentas y conversiones", e.calculadora) { cambiar(e.copy(calculadora = it)) }
+                    Interruptor("Ajustes del teléfono", e.buscarAjustes) { cambiar(e.copy(buscarAjustes = it)) }
+                    Interruptor("Contactos", e.buscarContactos && Busqueda.puedeLeerContactos(lanzador)) { prender ->
+                        if (!prender) cambiar(e.copy(buscarContactos = false))
+                        else if (Busqueda.puedeLeerContactos(lanzador)) cambiar(e.copy(buscarContactos = true))
+                        else pedirContactos.launch(Manifest.permission.READ_CONTACTS)
+                    }
+                    Explicacion("El buscador del cajón también calcula (\"12*3\", \"15% de 80\"), convierte (\"10 km a mi\", \"30 c a f\"), abre ajustes y busca contactos. Todo en el teléfono, sin internet.")
+                }
+            }
+
+            item { Titulo("De un vistazo") }
+            item {
+                val pedirCalendario = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { dado ->
+                    if (dado) cambiar(lanzador.escritorio.copy(vistazoCalendario = true))
+                }
+                Tarjeta {
+                    Interruptor("Mostrar arriba del inicio", e.vistazo) { cambiar(e.copy(vistazo = it)) }
+                    if (e.vistazo) {
+                        Interruptor("Próximo evento del calendario", e.vistazoCalendario && Vistazo.puedeLeerCalendario(lanzador)) { prender ->
+                            if (!prender) cambiar(e.copy(vistazoCalendario = false))
+                            else if (Vistazo.puedeLeerCalendario(lanzador)) cambiar(e.copy(vistazoCalendario = true))
+                            else pedirCalendario.launch(Manifest.permission.READ_CALENDAR)
+                        }
+                    }
+                    Explicacion("Bajo la hora: la fecha, la próxima alarma y, si quieres, el próximo evento del calendario (de hoy o mañana). Se lee al volver al inicio, sin trabajo en segundo plano.")
                 }
             }
 
