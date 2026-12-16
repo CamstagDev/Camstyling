@@ -1,0 +1,380 @@
+@file:OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+
+package com.camstagdev.camstyling.lanzador
+
+import android.content.Intent
+import android.provider.AlarmClock
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextClock
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.launch
+
+/** Dónde está lo que se mantuvo presionado, para saber qué ofrecer en el menú. */
+sealed interface Objetivo {
+    data class EnPagina(val pagina: Int, val indice: Int) : Objetivo
+    data class EnDock(val indice: Int) : Objetivo
+    data class EnCajon(val clave: String) : Objetivo
+    data class EnCarpeta(val pagina: Int, val indice: Int, val clave: String) : Objetivo
+}
+
+/** Lo que va sobre el fondo de pantalla: hora, páginas, dock y cajón. */
+@Composable
+fun PantallaLanzador(lanzador: Lanzador) {
+    val escritorio = lanzador.escritorio
+    val catalogo = lanzador.catalogo
+    val alcance = rememberCoroutineScope()
+    val paginas = rememberPagerState(pageCount = { escritorio.paginas.size })
+    var cajon by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<Objetivo?>(null) }
+    var carpeta by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var eligiendoWidget by remember { mutableStateOf(false) }
+    var ajustes by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(false) }
+    val umbral = with(LocalDensity.current) { 80.dp.toPx() }
+
+    LaunchedEffect(catalogo.cargado) { lanzador.armarSiHaceFalta() }
+    LaunchedEffect(lanzador.vueltasAlInicio) {
+        cajon = false; menu = null; carpeta = null; eligiendoWidget = false; ajustes = false; panel = false
+        if (paginas.pageCount > 0) paginas.animateScrollToPage(0)
+    }
+
+    // El inicio nunca se cierra con "atrás".
+    BackHandler {}
+
+    fun gestoAbajo() {
+        when (escritorio.gestoAbajo) {
+            GestoAbajo.PANEL -> panel = true
+            GestoAbajo.NOTIFICACIONES -> SistemaDeInicio.bajarNotificaciones(lanzador)
+            GestoAbajo.NADA -> Unit
+        }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(escritorio.gestoAbajo) {
+                var recorrido = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { recorrido = 0f },
+                    onVerticalDrag = { _, paso -> recorrido += paso },
+                    onDragEnd = {
+                        if (recorrido < -umbral) cajon = true
+                        else if (recorrido > umbral) gestoAbajo()
+                    },
+                )
+            },
+    ) {
+        Column(Modifier.fillMaxSize().margenesDeInicio()) {
+            Reloj()
+            HorizontalPager(state = paginas, modifier = Modifier.weight(1f).fillMaxWidth()) { numero ->
+                Pagina(
+                    lanzador = lanzador,
+                    numero = numero,
+                    alMantenerFondo = { ajustes = true },
+                    alMantener = { menu = it },
+                    alAbrirCarpeta = { carpeta = numero to it },
+                )
+            }
+            if (escritorio.paginas.size > 1) Indicador(escritorio.paginas.size, paginas.currentPage)
+            Dock(lanzador, alMantener = { menu = it })
+        }
+
+        AnimatedVisibility(cajon, enter = slideInVertically { it / 3 } + fadeIn(), exit = slideOutVertically { it / 3 } + fadeOut()) {
+            BackHandler { cajon = false }
+            Cajon(lanzador, alCerrar = { cajon = false }, alMantener = { menu = it })
+        }
+        AnimatedVisibility(panel, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
+            BackHandler { panel = false }
+            PanelProvisional(lanzador, alCerrar = { panel = false })
+        }
+    }
+
+    menu?.let { objetivo ->
+        MenuDeApp(lanzador, objetivo, alCerrar = { menu = null }, alAbierto = { cajon = false })
+    }
+    carpeta?.let { (p, i) ->
+        val e = escritorio.paginas.getOrNull(p)?.getOrNull(i) as? Elemento.Carpeta
+        if (e == null) LaunchedEffect(Unit) { carpeta = null }
+        else DialogoCarpeta(lanzador, p, i, e, alCerrar = { carpeta = null }, alMantener = { menu = it })
+    }
+    if (ajustes) {
+        AjustesDelInicio(
+            lanzador,
+            alCerrar = { ajustes = false },
+            alAgregarWidget = { ajustes = false; eligiendoWidget = true },
+        )
+    }
+    if (eligiendoWidget) {
+        SelectorDeWidget(lanzador.widgets, alElegir = { eligiendoWidget = false; lanzador.agregarWidget(it) }, alCerrar = { eligiendoWidget = false })
+    }
+    lanzador.widgetMantenido?.let { id -> DialogoQuitarWidget(lanzador, id, alCerrar = { lanzador.widgetMantenido = null }) }
+
+    // Para que "inicio" desde una página lejana vuelva sin saltos raros.
+    LaunchedEffect(escritorio.paginas.size) {
+        if (paginas.currentPage > escritorio.paginas.lastIndex) alcance.launch { paginas.scrollToPage(escritorio.paginas.lastIndex) }
+    }
+}
+
+/**
+ * Márgenes para la barra de estado, la cámara y la barra de gestos, más los
+ * bordes donde Android escucha el gesto "atrás". En el Motorola edge 50 y 60
+ * la pantalla es curva a los costados: así ningún ícono queda en la curva ni
+ * choca con el gesto de atrás.
+ */
+@Composable
+fun Modifier.margenesDeInicio(): Modifier = this
+    .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal)))
+    .padding(horizontal = 4.dp)
+
+/** Hora y fecha. TextClock se actualiza solo una vez por minuto, sin trabajo extra. */
+@Composable
+private fun Reloj() {
+    val blanco = Color.White.toArgb()
+    AndroidView(
+        factory = { ctx ->
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                addView(TextClock(ctx).apply {
+                    textSize = 64f
+                    setTextColor(blanco)
+                    format12Hour = "h:mm"
+                    format24Hour = "H:mm"
+                    setShadowLayer(8f, 0f, 2f, 0x66000000)
+                })
+                addView(TextClock(ctx).apply {
+                    textSize = 16f
+                    setTextColor(blanco)
+                    format12Hour = "EEEE d 'de' MMMM"
+                    format24Hour = "EEEE d 'de' MMMM"
+                    setShadowLayer(6f, 0f, 1f, 0x66000000)
+                })
+                setOnClickListener {
+                    runCatching { ctx.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp),
+    )
+}
+
+/** Alto de una celda: ícono, nombre y aire. */
+fun altoDeCelda(e: Escritorio): Dp = (e.tamanoIcono + (if (e.conNombres) 22 else 0) + 20).dp
+
+@Composable
+private fun Pagina(
+    lanzador: Lanzador,
+    numero: Int,
+    alMantenerFondo: () -> Unit,
+    alMantener: (Objetivo) -> Unit,
+    alAbrirCarpeta: (Int) -> Unit,
+) {
+    val escritorio = lanzador.escritorio
+    val catalogo = lanzador.catalogo
+    val elementos = escritorio.paginas.getOrNull(numero).orEmpty()
+    val fraccion = 1f / escritorio.columnas
+    Box(Modifier.fillMaxSize()) {
+        // Detrás de todo: mantener presionado un espacio vacío abre los ajustes del inicio.
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onLongPress = { alMantenerFondo() }) })
+        FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = escritorio.columnas) {
+            elementos.forEachIndexed { i, e ->
+                when (e) {
+                    is Elemento.App -> {
+                        val app = catalogo.buscar(e.clave) ?: return@forEachIndexed
+                        Box(Modifier.fillMaxWidth(fraccion)) {
+                            IconoApp(
+                                app, escritorio,
+                                alTocar = { catalogo.abrir(app) },
+                                alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
+                            )
+                        }
+                    }
+                    is Elemento.Carpeta -> Box(Modifier.fillMaxWidth(fraccion)) {
+                        IconoCarpeta(
+                            lanzador, e,
+                            alTocar = { alAbrirCarpeta(i) },
+                            alMantener = { alMantener(Objetivo.EnPagina(numero, i)) },
+                        )
+                    }
+                    is Elemento.Widget -> VistaDeWidget(lanzador, e, Modifier.fillMaxWidth().height(altoDeCelda(escritorio) * e.filas))
+                }
+            }
+        }
+        if (elementos.isEmpty() && numero == 0 && catalogo.cargado) {
+            Text(
+                "Desliza hacia arriba para ver tus apps.\nMantén presionada una para agregarla aquí.\n" +
+                    "Mantén presionado un espacio vacío para los ajustes y los widgets.",
+                color = Color.White.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun VistaDeWidget(lanzador: Lanzador, e: Elemento.Widget, modifier: Modifier) {
+    val info = remember(e.id) { lanzador.widgets.info(e.id) }
+    if (info == null) {
+        Box(modifier.padding(8.dp).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.35f))
+            .combinedClickable(onClick = {}, onLongClick = { lanzador.widgetMantenido = e.id })) {
+            Text("Widget no disponible", color = Color.White, modifier = Modifier.align(Alignment.Center))
+        }
+        return
+    }
+    AndroidView(
+        factory = { ctx -> lanzador.widgets.host.createView(ctx, e.id, info) },
+        modifier = modifier.padding(4.dp),
+    )
+}
+
+@Composable
+fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMantener: () -> Unit, colorTexto: Color = Color.White) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = alTocar, onLongClick = alMantener)
+            .padding(vertical = 10.dp, horizontal = 2.dp),
+    ) {
+        Image(app.icono, contentDescription = app.etiqueta, modifier = Modifier.size(escritorio.tamanoIcono.dp))
+        if (escritorio.conNombres) {
+            Text(
+                app.etiqueta,
+                color = colorTexto,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** Una carpeta: hasta cuatro íconos chiquitos en un cuadro. */
+@Composable
+private fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alTocar: () -> Unit, alMantener: () -> Unit) {
+    val escritorio = lanzador.escritorio
+    val apps = carpeta.claves.mapNotNull { lanzador.catalogo.buscar(it) }.take(4)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = alTocar, onLongClick = alMantener)
+            .padding(vertical = 10.dp, horizontal = 2.dp),
+    ) {
+        val lado = escritorio.tamanoIcono.dp
+        Box(
+            Modifier.size(lado).clip(RoundedCornerShape(lado / 3)).background(Color.White.copy(alpha = 0.25f)).padding(lado / 10),
+        ) {
+            FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.SpaceEvenly) {
+                apps.forEach { Image(it.icono, contentDescription = null, modifier = Modifier.size(lado * 0.38f)) }
+            }
+        }
+        if (escritorio.conNombres) {
+            Text(
+                carpeta.nombre, color = Color.White, fontSize = 12.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Indicador(total: Int, actual: Int) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.Center) {
+        repeat(total) { i ->
+            Box(
+                Modifier.padding(horizontal = 3.dp).size(if (i == actual) 8.dp else 6.dp).clip(CircleShape)
+                    .background(Color.White.copy(alpha = if (i == actual) 0.95f else 0.45f)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Dock(lanzador: Lanzador, alMantener: (Objetivo) -> Unit) {
+    val escritorio = lanzador.escritorio
+    val apps = escritorio.dock.mapIndexedNotNull { i, clave -> lanzador.catalogo.buscar(clave)?.let { i to it } }
+    if (apps.isEmpty()) {
+        Spacer(Modifier.height(16.dp))
+        return
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val sinNombres = escritorio.copy(conNombres = false)
+        apps.forEach { (i, app) ->
+            Box(Modifier.weight(1f)) {
+                IconoApp(app, sinNombres, alTocar = { lanzador.catalogo.abrir(app) }, alMantener = { alMantener(Objetivo.EnDock(i)) })
+            }
+        }
+    }
+}

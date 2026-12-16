@@ -30,9 +30,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             TemaCamstyling {
-                var abierto by rememberSaveable { mutableStateOf<Modulo?>(null) }
+                // El inicio puede abrir directo un módulo (por ejemplo, Fondos).
+                val pedido = intent.getStringExtra(EXTRA_MODULO)?.let { n -> Modulo.entries.firstOrNull { it.name == n } }
+                var abierto by rememberSaveable { mutableStateOf(pedido) }
                 when (abierto) {
-                    null -> PantallaInicio(alAbrir = { abierto = it })
+                    null -> PantallaInicio(vecesAlFrente = vecesAlFrente, alAbrir = { abierto = it })
                     Modulo.TONOS -> {
                         BackHandler { abierto = null }
                         PantallaTonos(vecesAlFrente = vecesAlFrente, alVolver = { abierto = null })
@@ -69,5 +71,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vecesAlFrente++
+    }
+
+    companion object {
+        const val EXTRA_MODULO = "modulo"
     }
 }

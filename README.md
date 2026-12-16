@@ -51,6 +51,15 @@ Android 10 o más nuevo. Pensada para teléfonos Motorola (Android casi puro).
 - Sin servicio prendido ni alarmas exactas: Android despierta a la app
   cuando toca, así que el cambio puede atrasarse un rato.
 
+### Inicio (launcher)
+
+- Páginas, dock, cajón con buscador, carpetas, widgets y atajos de apps.
+- Deslizar hacia arriba: todas las apps. Hacia abajo: el panel de
+  Camstyling o las notificaciones del sistema.
+- Márgenes pensados para las pantallas curvas del Motorola edge 50 y 60.
+- Los módulos de siempre siguen en la app "Camstyling" (y desde el inicio:
+  mantener presionado un espacio vacío).
+
 ### Perfiles
 
 - **Por horario**: timbre, volúmenes, tonos y vibración de llamadas
@@ -98,6 +107,8 @@ archivos: solo lee la carpeta que el usuario elige.
 | Contactos | Ponerle un tono de llamada a cada contacto; decir el nombre de quien llama |
 | Registro de llamadas | Saber el número de quien llama (Android no lo da sin él) |
 | Acceso a No molestar | Perfiles: poner silencio y las horas de silencio |
+| Ver todas las apps | Inicio: mostrar todas las apps y sus widgets |
+| Desinstalar apps | Inicio: el botón "Desinstalar" del menú de una app (Android pregunta) |
 | Dispositivos cercanos | Perfiles: ver los aparatos Bluetooth y saber cuándo se conectan |
 
 ## Comandos

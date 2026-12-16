@@ -6,6 +6,21 @@ la versión nueva.
 
 ## Sin publicar
 
+- **Camstyling ahora también es una app de inicio (launcher):**
+  - Páginas con apps, carpetas y widgets del sistema, sobre tu fondo de
+    pantalla, con hora y fecha arriba.
+  - Dock de hasta 5 apps (la primera vez se arma con teléfono, mensajes,
+    navegador, cámara y galería).
+  - Cajón con todas las apps al deslizar hacia arriba, con buscador (sin
+    importar tildes) y apps escondidas.
+  - Mantener presionada una app: sus atajos, mover, meter en carpeta, al
+    dock, esconder, info y desinstalar. Funciona con el perfil de trabajo.
+  - Mantener presionado un espacio vacío: widgets, fondo, columnas, tamaño
+    de íconos, nombres y qué hace deslizar hacia abajo.
+  - Pensado para el Motorola edge 50 y 60: nada queda en los bordes curvos
+    ni choca con el gesto de "atrás", y respeta la cámara de la pantalla.
+  - Se elige como inicio desde la tarjeta nueva en Camstyling.
+
 ## 0.3.0 (2026-11-20)
 
 - Tonos: **recortar una canción**. Se elige el pedazo (hasta 40 s), con

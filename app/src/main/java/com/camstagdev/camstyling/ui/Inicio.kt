@@ -1,5 +1,6 @@
 package com.camstagdev.camstyling.ui
 
+import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,12 +34,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.lanzador.Lanzador
+import com.camstagdev.camstyling.lanzador.SistemaDeInicio
 import com.camstagdev.camstyling.sistema.Respaldo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -88,15 +92,40 @@ enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageV
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PantallaInicio(alAbrir: (Modulo) -> Unit) {
+fun PantallaInicio(vecesAlFrente: Int, alAbrir: (Modulo) -> Unit) {
     Scaffold(topBar = { TopAppBar(title = { Text("Camstyling") }) }) { margen ->
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(margen),
         ) {
+            item { TarjetaLanzador(vecesAlFrente) }
             items(Modulo.entries) { modulo -> TarjetaModulo(modulo, alAbrir) }
             item { TarjetaRespaldo() }
+        }
+    }
+}
+
+/** Camstyling como pantalla de inicio. */
+@Composable
+private fun TarjetaLanzador(vecesAlFrente: Int) {
+    val contexto = LocalContext.current
+    val esInicio = remember(vecesAlFrente) { SistemaDeInicio.esInicio(contexto) }
+    Tarjeta {
+        Text("Pantalla de inicio", style = MaterialTheme.typography.titleMedium)
+        Explicacion(
+            if (esInicio) {
+                "Camstyling es tu app de inicio. Mantén presionado un espacio vacío del inicio para sus ajustes y widgets."
+            } else {
+                "Camstyling también es una app de inicio: páginas, dock, cajón de apps con buscador, carpetas, " +
+                    "widgets y un panel propio al deslizar hacia abajo. Puedes volver a la de antes cuando quieras."
+            },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!esInicio) {
+                FilledTonalButton(onClick = { contexto.startActivity(SistemaDeInicio.pedirSerInicio(contexto)) }) { Text("Usar como inicio") }
+            }
+            OutlinedButton(onClick = { contexto.startActivity(Intent(contexto, Lanzador::class.java)) }) { Text("Ver el inicio") }
         }
     }
 }
