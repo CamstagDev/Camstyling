@@ -6,6 +6,14 @@ la versión nueva.
 
 ## Sin publicar
 
+- Inicio: **puntos de notificación** en los íconos (y en las carpetas),
+  con el número o solo el punto. Se prenden en los ajustes del inicio, usan
+  el acceso a notificaciones que ya existe y respetan si una app tiene los
+  puntos apagados en Android. Colores nuevos del tema: `punto` y
+  `sobrePunto`.
+- Inicio: **cambiar el ícono y el nombre de una sola app** (mantenerla
+  presionada > "Cambiar ícono y nombre"): una imagen del teléfono o un
+  dibujo de cualquier paquete de íconos instalado. Van al respaldo.
 - Inicio: **modo seguro**. Si se cae dos veces en dos minutos (un tema
   roto, un diseño que no se puede dibujar), abre un inicio mínimo sin tema
   con todas las apps, "Restablecer tema", "Restablecer diseño" y "Volver al

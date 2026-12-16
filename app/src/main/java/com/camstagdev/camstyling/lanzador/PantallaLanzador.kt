@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -381,10 +383,13 @@ fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMa
             .combinedClickable(onClick = alTocar, onLongClick = alMantener)
             .padding(vertical = 10.dp, horizontal = 2.dp),
     ) {
-        Image(
-            app.icono, contentDescription = app.etiqueta,
-            modifier = Modifier.size(escritorio.tamanoIcono.dp).let { m -> if (forma != null) m.clip(forma) else m },
-        )
+        Box {
+            Image(
+                app.icono, contentDescription = app.etiqueta,
+                modifier = Modifier.size(escritorio.tamanoIcono.dp).let { m -> if (forma != null) m.clip(forma) else m },
+            )
+            if (escritorio.puntos) Punto(Puntos.cuentas[app.paquete] ?: 0, escritorio, Modifier.align(Alignment.TopEnd))
+        }
         if (escritorio.conNombres) {
             Text(
                 app.etiqueta,
@@ -394,6 +399,29 @@ fun IconoApp(app: AppDeInicio, escritorio: Escritorio, alTocar: () -> Unit, alMa
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+    }
+}
+
+/** El punto de notificación: con el número (hasta 99+) o solo el punto. Colores del tema. */
+@Composable
+private fun Punto(cuantas: Int, escritorio: Escritorio, modifier: Modifier) {
+    if (cuantas <= 0) return
+    val tema = LocalTema.current
+    val conNumero = escritorio.numeroEnPunto
+    val lado = (escritorio.tamanoIcono * if (conNumero) 0.36f else 0.22f).dp
+    Box(
+        modifier.offset(x = lado / 4, y = -lado / 4).height(lado).widthIn(min = lado).clip(CircleShape).background(tema.colores.punto)
+            .padding(horizontal = if (conNumero && cuantas > 9) 4.dp else 0.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (conNumero) {
+            Text(
+                if (cuantas > 99) "99+" else "$cuantas",
+                color = tema.colores.sobrePunto,
+                fontSize = (escritorio.tamanoIcono * 0.2f).sp,
+                maxLines = 1,
             )
         }
     }
@@ -413,11 +441,18 @@ private fun IconoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alTocar:
             .padding(vertical = 10.dp, horizontal = 2.dp),
     ) {
         val lado = escritorio.tamanoIcono.dp
-        Box(
-            Modifier.size(lado).clip(RoundedCornerShape(lado / 3)).background(Color.White.copy(alpha = 0.25f)).padding(lado / 10),
-        ) {
-            FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.SpaceEvenly) {
-                apps.forEach { Image(it.icono, contentDescription = null, modifier = Modifier.size(lado * 0.38f)) }
+        Box {
+            Box(
+                Modifier.size(lado).clip(RoundedCornerShape(lado / 3)).background(Color.White.copy(alpha = 0.25f)).padding(lado / 10),
+            ) {
+                FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.SpaceEvenly) {
+                    apps.forEach { Image(it.icono, contentDescription = null, modifier = Modifier.size(lado * 0.38f)) }
+                }
+            }
+            if (escritorio.puntos) {
+                val total = carpeta.claves.filter { it !in escritorio.ocultas }
+                    .sumOf { k -> lanzador.catalogo.buscar(k)?.let { Puntos.cuentas[it.paquete] } ?: 0 }
+                Punto(total, escritorio, Modifier.align(Alignment.TopEnd))
             }
         }
         if (escritorio.conNombres) {

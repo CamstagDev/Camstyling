@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.sistema.Permisos
 import com.camstagdev.camstyling.ui.Explicacion
 import com.camstagdev.camstyling.ui.Modulo
 import com.camstagdev.camstyling.ui.Tarjeta
@@ -102,7 +103,21 @@ fun AjustesDelInicio(lanzador: Lanzador, paginaActual: Int, alCerrar: () -> Unit
                     Deslizador("Tamaño de los nombres", e.tamanoLetra, 9..16, "sp") { cambiar(e.copy(tamanoLetra = it)) }
                     Interruptor("Nombres en el inicio", e.nombresInicio) { cambiar(e.copy(nombresInicio = it)) }
                     Interruptor("Nombres en el cajón", e.nombresCajon) { cambiar(e.copy(nombresCajon = it)) }
-                    Explicacion("La forma de los íconos y los paquetes de íconos están en Temas.")
+                    Explicacion("La forma de los íconos y los paquetes de íconos están en Temas. Para cambiar el ícono o el nombre de una sola app, mantenla presionada.")
+                }
+            }
+
+            item { Titulo("Puntos de notificación") }
+            item {
+                val leeAvisos = remember(lanzador.vecesAlFrente) { Permisos.puedeLeerNotificaciones(lanzador) }
+                Tarjeta {
+                    Interruptor("Puntos en los íconos", e.puntos) { cambiar(e.copy(puntos = it)) }
+                    if (e.puntos) Interruptor("Con el número", e.numeroEnPunto) { cambiar(e.copy(numeroEnPunto = it)) }
+                    Explicacion("Un punto en el ícono de cada app con notificaciones sin ver. Los colores salen del tema.")
+                    if (e.puntos && !leeAvisos) {
+                        Explicacion("Falta el acceso a notificaciones para contarlas.")
+                        FilledTonalButton(onClick = { Permisos.abrirLeerNotificaciones(lanzador) }) { Text("Dar acceso") }
+                    }
                 }
             }
 

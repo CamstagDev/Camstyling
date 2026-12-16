@@ -38,6 +38,8 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
     val e = lanzador.escritorio
     val catalogo = lanzador.catalogo
     var eligiendoCarpeta by remember { mutableStateOf(false) }
+    // La app que se está editando: se guarda aparte porque al redibujarla desaparece un momento del catálogo.
+    var editando by remember { mutableStateOf<AppDeInicio?>(null) }
 
     val elemento: Elemento? = when (objetivo) {
         is Objetivo.EnPagina -> e.paginas.getOrNull(objetivo.pagina)?.getOrNull(objetivo.indice)
@@ -106,9 +108,15 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
             }
         }
         if (app != null) {
+            add(Opcion("Cambiar ícono y nombre") { editando = app })
             add(Opcion("Info de la app") { catalogo.abrirInfo(app); alCerrar() })
             if (app.paquete != lanzador.packageName && !e.bloqueado) add(Opcion("Desinstalar") { catalogo.desinstalar(lanzador, app); alCerrar() })
         }
+    }
+
+    editando?.let { editada ->
+        DialogoEditarApp(lanzador, editada, alCerrar)
+        return
     }
 
     if (eligiendoCarpeta && objetivo is Objetivo.EnPagina && elemento is Elemento.App) {

@@ -26,6 +26,16 @@ class PaqueteDeIconos private constructor(
         return runCatching { recursos.getDrawable(id, null) }.getOrNull()
     }
 
+    /** Los nombres de todos los dibujos del paquete, sin repetir, para elegir uno a mano. */
+    val nombres: List<String> by lazy { dibujos.values.distinct().sorted() }
+
+    /** Un dibujo del paquete por su nombre. */
+    @SuppressLint("DiscouragedApi", "UseCompatLoadingForDrawables")
+    fun dibujo(nombre: String): Drawable? {
+        val id = recursos.getIdentifier(nombre, "drawable", paquete).takeIf { it != 0 } ?: return null
+        return runCatching { recursos.getDrawable(id, null) }.getOrNull()
+    }
+
     companion object {
         private val ACCIONES = listOf("org.adw.launcher.THEMES", "com.novalauncher.THEME", "com.gau.go.launcherex.theme")
 
