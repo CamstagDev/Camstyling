@@ -68,6 +68,12 @@ Android 10 o más nuevo. Pensada para teléfonos Motorola (Android casi puro).
 - Temas: un `tema.json` con colores, formas, letra, íconos y piezas del
   panel. Cómo hacer uno: [docs/temas.md](docs/temas.md).
 
+### Apps ocultas
+
+- No salen en el inicio, el cajón ni la búsqueda. Se ven, se abren y se
+  ocultan o muestran solo en el módulo "Apps ocultas", con contraseña
+  (se crea la primera vez; nunca se guarda tal cual ni va al respaldo).
+
 ### Perfiles
 
 - **Por horario**: timbre, volúmenes, tonos y vibración de llamadas

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -88,6 +89,11 @@ enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageV
         "Temas",
         "Colores, formas, letra e íconos del inicio y del panel que baja desde arriba. Elige, importa o empieza uno.",
         Icons.Outlined.Palette,
+    ),
+    OCULTAS(
+        "Apps ocultas",
+        "Apps que no salen en el inicio, el cajón ni la búsqueda. Se ven, se abren y se ocultan aquí, con contraseña.",
+        Icons.Outlined.VisibilityOff,
     ),
     ADICIONALES(
         "Adicionales",

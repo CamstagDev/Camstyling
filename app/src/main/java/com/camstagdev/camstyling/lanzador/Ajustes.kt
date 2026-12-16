@@ -137,9 +137,8 @@ fun AjustesDelInicio(lanzador: Lanzador, paginaActual: Int, alCerrar: () -> Unit
                 Tarjeta {
                     Eleccion("Orden", OrdenCajon.entries, e.ordenCajon, { it.texto }) { cambiar(e.copy(ordenCajon = it)) }
                     Interruptor("Abrir el teclado al abrir el cajón", e.tecladoCajon) { cambiar(e.copy(tecladoCajon = it)) }
-                    if (e.ocultas.isNotEmpty()) {
-                        OutlinedButton(onClick = { cambiar(e.copy(ocultas = emptySet())) }) { Text("Mostrar las ${e.ocultas.size} escondidas") }
-                    }
+                    OutlinedButton(onClick = { alCerrar(); lanzador.abrirAjustes(Modulo.OCULTAS) }) { Text("Apps ocultas") }
+                    Explicacion("Las apps ocultas no salen en el inicio, el cajón ni la búsqueda. Se ven y se cambian en Camstyling, con contraseña.")
                 }
             }
 
