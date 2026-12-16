@@ -73,6 +73,7 @@ class Lanzador : ComponentActivity() {
         widgets = Widgets(this)
         widgets.alMantener = { widgetMantenido = it }
         catalogo.empezar()
+        usos = prefsUsos.all.mapNotNull { (k, v) -> (v as? Int)?.let { k to it } }.toMap()
         setContent { TemaCamstyling { PantallaLanzador(this) } }
     }
 
@@ -102,6 +103,19 @@ class Lanzador : ComponentActivity() {
         if (intento.action == Intent.ACTION_MAIN) vueltasAlInicio++
     }
 
+    /** Cuántas veces se abrió cada app desde el inicio (para ordenar el cajón por uso). Solo en el teléfono. */
+    var usos by mutableStateOf<Map<String, Int>>(emptyMap())
+        private set
+
+    private val prefsUsos by lazy { getSharedPreferences("lanzador_usos", MODE_PRIVATE) }
+
+    fun abrir(app: AppDeInicio) {
+        catalogo.abrir(app)
+        val n = (usos[app.clave] ?: 0) + 1
+        usos = usos + (app.clave to n)
+        prefsUsos.edit().putInt(app.clave, n).apply()
+    }
+
     fun cambiar(nuevo: Escritorio) {
         escritorio = nuevo
         almacen.guardar(nuevo)
@@ -116,7 +130,7 @@ class Lanzador : ComponentActivity() {
             catalogo.porCategoria(Intent.CATEGORY_APP_BROWSER),
             catalogo.porAccion(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)),
             catalogo.porCategoria(Intent.CATEGORY_APP_GALLERY),
-        ).map { it.clave }.distinct().take(Escritorio.MAXIMO_DOCK)
+        ).map { it.clave }.distinct().take(escritorio.tamanoDock)
         val propia = catalogo.apps.firstOrNull { it.paquete == packageName }
         val primera = listOfNotNull(propia).map { Elemento.App(it.clave) }
         cambiar(escritorio.copy(dock = dock, paginas = listOf(primera), armado = true))

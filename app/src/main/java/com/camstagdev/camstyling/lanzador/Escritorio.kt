@@ -28,35 +28,82 @@ sealed interface Elemento {
     }
 }
 
-/** Qué hace deslizar hacia abajo en el inicio. */
-enum class GestoAbajo(val texto: String) {
+/** Lo que puede hacer un gesto en el inicio. */
+enum class Accion(val texto: String) {
     PANEL("Panel de Camstyling"),
+    CAJON("Cajón de apps"),
+    BUSCAR("Buscar apps"),
     NOTIFICACIONES("Notificaciones del sistema"),
+    AJUSTES_RAPIDOS("Ajustes rápidos del sistema"),
+    BLOQUEAR("Bloquear la pantalla"),
     NADA("Nada"),
 }
 
-/** Las páginas, el dock, las apps escondidas y los ajustes del inicio. */
+/** Cómo se ordena el cajón. */
+enum class OrdenCajon(val texto: String) { NOMBRE("Por nombre"), USO("Las más usadas primero") }
+
+/**
+ * Las páginas, el dock, las apps escondidas y todos los ajustes del inicio.
+ * La cuadrícula de cada página es de [columnas] x [filas] celdas: una app o
+ * una carpeta ocupa una celda; un widget, todo el ancho y sus filas.
+ */
 data class Escritorio(
     val paginas: List<List<Elemento>>,
     val dock: List<String>,
     val ocultas: Set<String>,
-    val columnas: Int,
-    val conNombres: Boolean,
-    val tamanoIcono: Int,
-    val gestoAbajo: GestoAbajo,
+    // Cuadrícula
+    val columnas: Int = 5,
+    val filas: Int = 6,
+    val columnasCajon: Int = 5,
+    val tamanoDock: Int = 5,
+    // Íconos y nombres
+    val tamanoIcono: Int = 56,
+    val tamanoLetra: Int = 12,
+    val nombresInicio: Boolean = true,
+    val nombresCajon: Boolean = true,
+    // Diseño
+    val margen: Int = 4,
+    val mostrarReloj: Boolean = true,
+    val mostrarIndicador: Boolean = true,
+    val ocultarBarraEstado: Boolean = false,
+    val fondoDock: Boolean = true,
+    /** Con el inicio bloqueado no se puede mover, quitar ni agregar nada (sí abrir). */
+    val bloqueado: Boolean = false,
+    // Gestos
+    val gestoAbajo: Accion = Accion.PANEL,
+    val gestoArriba: Accion = Accion.CAJON,
+    val dobleToque: Accion = Accion.BLOQUEAR,
+    // Cajón
+    val ordenCajon: OrdenCajon = OrdenCajon.NOMBRE,
+    val tecladoCajon: Boolean = false,
     /** Si ya se armó el inicio la primera vez. */
-    val armado: Boolean,
+    val armado: Boolean = false,
 ) {
+    /** Compatibilidad con el nombre de antes. */
+    val conNombres: Boolean get() = nombresInicio
+
+    val celdasPorPagina: Int get() = columnas * filas
+
+    /** Cuántas celdas ocupa un elemento. */
+    fun celdas(e: Elemento): Int = if (e is Elemento.Widget) e.filas.coerceAtMost(filas) * columnas else 1
+
+    fun ocupadas(pagina: List<Elemento>): Int = pagina.sumOf { celdas(it) }
+
     fun conPaginas(nuevas: List<List<Elemento>>) = copy(paginas = nuevas.ifEmpty { listOf(emptyList()) })
 
-    /** Agrega a la última página (o a una nueva si está llena). */
+    /** Agrega a la última página con lugar (o a una nueva si están llenas). */
     fun agregar(elemento: Elemento): Escritorio {
         val lista = paginas.toMutableList()
         val ultima = lista.lastOrNull().orEmpty()
-        if (ultima.size >= columnas * FILAS_POR_PAGINA) lista += listOf(listOf(elemento))
+        if (ocupadas(ultima) + celdas(elemento) > celdasPorPagina && ultima.isNotEmpty()) lista += listOf(listOf(elemento))
         else lista[lista.lastIndex] = ultima + elemento
         return conPaginas(lista)
     }
+
+    fun nuevaPagina(): Escritorio = conPaginas(paginas + listOf(emptyList()))
+
+    /** Quita una página (sus apps vuelven al cajón; sus widgets se pierden). */
+    fun sinPagina(pagina: Int): Escritorio = conPaginas(paginas.filterIndexed { i, _ -> i != pagina })
 
     fun quitar(pagina: Int, indice: Int): Escritorio =
         conPaginas(paginas.mapIndexed { i, p -> if (i == pagina) p.filterIndexed { j, _ -> j != indice } else p })
@@ -99,19 +146,20 @@ data class Escritorio(
         .put("paginas", JSONArray(paginas.map { p -> JSONArray(p.map { it.aJson() }) }))
         .put("dock", JSONArray(dock))
         .put("ocultas", JSONArray(ocultas.toList()))
-        .put("columnas", columnas)
-        .put("conNombres", conNombres)
-        .put("tamanoIcono", tamanoIcono)
-        .put("gestoAbajo", gestoAbajo.name)
+        .put("columnas", columnas).put("filas", filas).put("columnasCajon", columnasCajon).put("tamanoDock", tamanoDock)
+        .put("tamanoIcono", tamanoIcono).put("tamanoLetra", tamanoLetra)
+        .put("conNombres", nombresInicio).put("nombresCajon", nombresCajon)
+        .put("margen", margen).put("mostrarReloj", mostrarReloj).put("mostrarIndicador", mostrarIndicador)
+        .put("ocultarBarraEstado", ocultarBarraEstado).put("fondoDock", fondoDock).put("bloqueado", bloqueado)
+        .put("gestoAbajo", gestoAbajo.name).put("gestoArriba", gestoArriba.name).put("dobleToque", dobleToque.name)
+        .put("ordenCajon", ordenCajon.name).put("tecladoCajon", tecladoCajon)
         .put("armado", armado)
 
     companion object {
-        /** Las páginas se llenan hasta aquí; después se pasa a la siguiente. */
-        const val FILAS_POR_PAGINA = 5
-        const val MAXIMO_DOCK = 5
+        const val MAXIMO_DOCK = 7
 
-        /** Pensado para el Motorola edge 50 y 60 (pantalla alta de 6,7"): 5 columnas. */
-        val NUEVO = Escritorio(listOf(emptyList()), emptyList(), emptySet(), 5, true, 56, GestoAbajo.PANEL, false)
+        /** Pensado para el Motorola edge 50 y 60 (pantalla alta de 6,7"): 5 x 6. */
+        val NUEVO = Escritorio(listOf(emptyList()), emptyList(), emptySet())
 
         fun deJson(j: JSONObject): Escritorio {
             val paginas = j.optJSONArray("paginas")?.let { ps ->
@@ -121,14 +169,33 @@ data class Escritorio(
                 }
             }.orEmpty().ifEmpty { listOf(emptyList()) }
             fun lista(nombre: String) = j.optJSONArray(nombre)?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty()
+            fun accion(nombre: String, porDefecto: Accion) =
+                runCatching { Accion.valueOf(j.optString(nombre)) }.getOrDefault(porDefecto)
+            val b = NUEVO
+            val columnas = j.optInt("columnas", b.columnas).coerceIn(3, 8)
             return Escritorio(
                 paginas = paginas,
                 dock = lista("dock"),
                 ocultas = lista("ocultas").toSet(),
-                columnas = j.optInt("columnas", 5).coerceIn(3, 7),
-                conNombres = j.optBoolean("conNombres", true),
-                tamanoIcono = j.optInt("tamanoIcono", 56).coerceIn(40, 72),
-                gestoAbajo = runCatching { GestoAbajo.valueOf(j.optString("gestoAbajo")) }.getOrDefault(GestoAbajo.PANEL),
+                columnas = columnas,
+                filas = j.optInt("filas", b.filas).coerceIn(3, 9),
+                columnasCajon = j.optInt("columnasCajon", columnas).coerceIn(3, 8),
+                tamanoDock = j.optInt("tamanoDock", b.tamanoDock).coerceIn(3, MAXIMO_DOCK),
+                tamanoIcono = j.optInt("tamanoIcono", b.tamanoIcono).coerceIn(36, 80),
+                tamanoLetra = j.optInt("tamanoLetra", b.tamanoLetra).coerceIn(9, 16),
+                nombresInicio = j.optBoolean("conNombres", true),
+                nombresCajon = j.optBoolean("nombresCajon", true),
+                margen = j.optInt("margen", b.margen).coerceIn(0, 32),
+                mostrarReloj = j.optBoolean("mostrarReloj", true),
+                mostrarIndicador = j.optBoolean("mostrarIndicador", true),
+                ocultarBarraEstado = j.optBoolean("ocultarBarraEstado", false),
+                fondoDock = j.optBoolean("fondoDock", true),
+                bloqueado = j.optBoolean("bloqueado", false),
+                gestoAbajo = accion("gestoAbajo", b.gestoAbajo),
+                gestoArriba = accion("gestoArriba", b.gestoArriba),
+                dobleToque = accion("dobleToque", b.dobleToque),
+                ordenCajon = runCatching { OrdenCajon.valueOf(j.optString("ordenCajon")) }.getOrDefault(OrdenCajon.NOMBRE),
+                tecladoCajon = j.optBoolean("tecladoCajon", false),
                 armado = j.optBoolean("armado", false),
             )
         }

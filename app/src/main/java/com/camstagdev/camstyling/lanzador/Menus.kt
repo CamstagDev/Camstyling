@@ -13,13 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,12 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.camstagdev.camstyling.ui.Explicacion
-import com.camstagdev.camstyling.ui.Modulo
 
 /** Una opción del menú de una app. */
 private class Opcion(val texto: String, val accion: () -> Unit)
@@ -65,7 +58,8 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
 
     val opciones = buildList {
         atajos.forEach { a -> add(Opcion(a.shortLabel?.toString() ?: a.id) { catalogo.abrirAtajo(a); alAbierto(); alCerrar() }) }
-        when (objetivo) {
+        // Con el inicio bloqueado solo se abren atajos e info: nada se mueve.
+        if (!e.bloqueado) when (objetivo) {
             is Objetivo.EnPagina -> {
                 val (p, i) = objetivo
                 if (i > 0) add(Opcion("Mover antes") { hecho(e.mover(p, i, -1)) })
@@ -74,7 +68,7 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
                 add(Opcion(if (p < e.paginas.lastIndex) "A la página siguiente" else "A una página nueva") { hecho(e.aPagina(p, i, p + 1)) })
                 if (elemento is Elemento.App) {
                     add(Opcion("Meter en una carpeta") { eligiendoCarpeta = true })
-                    if (elemento.clave !in e.dock && e.dock.size < Escritorio.MAXIMO_DOCK) {
+                    if (elemento.clave !in e.dock && e.dock.size < e.tamanoDock) {
                         add(Opcion("Al dock") { hecho(e.quitar(p, i).copy(dock = e.dock + elemento.clave)) })
                     }
                 }
@@ -95,7 +89,7 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
             is Objetivo.EnCajon -> {
                 val clave = objetivo.clave
                 add(Opcion("Agregar al inicio") { hecho(e.agregar(Elemento.App(clave))) })
-                if (clave !in e.dock && e.dock.size < Escritorio.MAXIMO_DOCK) add(Opcion("Al dock") { hecho(e.copy(dock = e.dock + clave)) })
+                if (clave !in e.dock && e.dock.size < e.tamanoDock) add(Opcion("Al dock") { hecho(e.copy(dock = e.dock + clave)) })
                 if (clave in e.ocultas) add(Opcion("Mostrar en el cajón") { hecho(e.copy(ocultas = e.ocultas - clave)) })
                 else add(Opcion("Esconder del cajón") { hecho(e.copy(ocultas = e.ocultas + clave)) })
             }
@@ -113,7 +107,7 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
         }
         if (app != null) {
             add(Opcion("Info de la app") { catalogo.abrirInfo(app); alCerrar() })
-            if (app.paquete != lanzador.packageName) add(Opcion("Desinstalar") { catalogo.desinstalar(lanzador, app); alCerrar() })
+            if (app.paquete != lanzador.packageName && !e.bloqueado) add(Opcion("Desinstalar") { catalogo.desinstalar(lanzador, app); alCerrar() })
         }
     }
 
@@ -206,7 +200,7 @@ fun DialogoCarpeta(lanzador: Lanzador, p: Int, i: Int, carpeta: Elemento.Carpeta
                     Box(Modifier.fillMaxWidth(0.25f)) {
                         IconoApp(
                             app, e.copy(tamanoIcono = 48),
-                            alTocar = { guardarNombre(); lanzador.catalogo.abrir(app); alCerrar() },
+                            alTocar = { guardarNombre(); lanzador.abrir(app); alCerrar() },
                             alMantener = { alMantener(Objetivo.EnCarpeta(p, i, app.clave)) },
                             colorTexto = MaterialTheme.colorScheme.onSurface,
                         )
@@ -216,55 +210,6 @@ fun DialogoCarpeta(lanzador: Lanzador, p: Int, i: Int, carpeta: Elemento.Carpeta
         },
         confirmButton = { TextButton(onClick = { guardarNombre(); alCerrar() }) { Text("Listo") } },
     )
-}
-
-/** Mantener presionado un espacio vacío: cómo se ve el inicio, widgets y los ajustes de Camstyling. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AjustesDelInicio(lanzador: Lanzador, alCerrar: () -> Unit, alAgregarWidget: () -> Unit) {
-    val e = lanzador.escritorio
-    val esInicio = remember(lanzador.vecesAlFrente) { SistemaDeInicio.esInicio(lanzador) }
-
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        title = { Text("Pantalla de inicio") },
-        text = {
-            Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = alAgregarWidget) { Text("Widgets") }
-                    FilledTonalButton(onClick = { alCerrar(); lanzador.abrirAjustes(Modulo.FONDOS) }) { Text("Fondo") }
-                }
-                OutlinedButton(onClick = { alCerrar(); lanzador.abrirAjustes() }) { Text("Ajustes de Camstyling") }
-                if (!esInicio) {
-                    Explicacion("Camstyling todavía no es tu app de inicio: el botón de inicio abre la de antes.")
-                    OutlinedButton(onClick = { lanzador.startActivity(SistemaDeInicio.pedirSerInicio(lanzador)) }) { Text("Usar como inicio") }
-                }
-
-                Text("Columnas", style = MaterialTheme.typography.titleSmall)
-                Fichas(listOf(4, 5, 6), e.columnas, { "$it" }) { lanzador.cambiar(e.copy(columnas = it)) }
-                Text("Tamaño de los íconos", style = MaterialTheme.typography.titleSmall)
-                Fichas(listOf(48, 56, 64), e.tamanoIcono, { mapOf(48 to "Chico", 56 to "Normal", 64 to "Grande")[it]!! }) {
-                    lanzador.cambiar(e.copy(tamanoIcono = it))
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Nombres bajo los íconos", Modifier.weight(1f))
-                    Switch(checked = e.conNombres, onCheckedChange = { lanzador.cambiar(e.copy(conNombres = it)) })
-                }
-                Text("Deslizar hacia abajo", style = MaterialTheme.typography.titleSmall)
-                Fichas(GestoAbajo.entries, e.gestoAbajo, { it.texto }) { lanzador.cambiar(e.copy(gestoAbajo = it)) }
-                Explicacion("Deslizar hacia arriba abre el cajón con todas las apps.")
-            }
-        },
-        confirmButton = { TextButton(onClick = alCerrar) { Text("Listo") } },
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun <T> Fichas(opciones: List<T>, elegida: T, texto: (T) -> String, alElegir: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        opciones.forEach { o -> FilterChip(selected = o == elegida, onClick = { alElegir(o) }, label = { Text(texto(o)) }) }
-    }
 }
 
 @Composable
