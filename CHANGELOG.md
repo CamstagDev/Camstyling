@@ -11,8 +11,9 @@ la versión nueva.
   búsqueda; solo se ven, se abren y se ocultan o muestran desde ese módulo.
   La primera vez pide crear una contraseña (se guarda solo su huella PBKDF2,
   fuera del respaldo). Se vuelve a cerrar al salir, espera 30 s tras 5
-  intentos fallidos, no sale en capturas, y "Olvidé la contraseña" la borra
-  y vuelve a mostrar todas. Desde el cajón y los ajustes del inicio,
+  intentos fallidos y no sale en capturas. "Olvidé la contraseña" pide el
+  bloqueo del teléfono (PIN, patrón o huella) para poner otra; las apps
+  siguen ocultas. Desde el cajón y los ajustes del inicio,
   "Ocultar…" lleva a ese módulo.
 - Inicio: **ajustes a pantalla completa** (mantener presionado un espacio
   vacío), con todo lo típico de un launcher:
