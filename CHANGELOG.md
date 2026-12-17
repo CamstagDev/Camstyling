@@ -6,6 +6,9 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: la zona del gesto fuera del inicio viene por defecto en **todo el
+  ancho** (antes, mitad izquierda). Quien la tenía en mitad izquierda pasa a
+  todo el ancho una vez; se puede volver a elegir en Temas.
 - Inicio: las apps y el dock ya no quedan en blanco al abrirlo en frío (si
   se dibujaba antes de cargar la lista de apps, no volvía a dibujarse).
 - Panel: **sigue el dedo** al bajarlo, como la cortina de Android, en el
