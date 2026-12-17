@@ -104,6 +104,31 @@ del lado (0 = cuadrado, 50 = círculo; por defecto 33).
 | `estiloBateria` | `"barra"`, `"anillo"` o `"texto"` |
 | `imagenFondo` | Imagen de fondo del panel, por ejemplo `"imagenes/panel.jpg"`, o `null` |
 | `desenfoque` | Desenfoca lo que queda detrás del panel (dp, `0` a `80`). Android 12 o más, solo sobre otras apps |
+| `mini` | El panel mini, la parada a media pantalla (ver abajo). `false` lo apaga |
+
+**Panel mini** (`mini`): como en Android, deslizar un poco desde arriba deja
+el panel a media pantalla con lo más usado; seguir bajando (o deslizar otra
+vez) lo abre completo. Al soltar se queda en la parada más cercana: cerrado,
+mini o completo.
+
+```json
+"mini": {
+  "activo": true,
+  "interruptores": ["wifi", "bluetooth", "linterna", "nomolestar", "sonido", "rotacion"],
+  "brillo": true,
+  "notificaciones": 3
+}
+```
+
+| Clave | Qué hace |
+|---|---|
+| `activo` | `true` o `false`: si el panel para primero en el mini |
+| `interruptores` | Los botones de su fila, hasta 6 (mismos ids que los de abajo). Usan los colores `encendido`/`apagado` y la forma `interruptor` |
+| `brillo` | `true` o `false`: la barra de brillo debajo de los botones (con el `estiloBrillo` del panel) |
+| `notificaciones` | Cuántas de las últimas notificaciones muestra (`0` a `6`, `0` = ninguna) |
+
+Quien use el tema puede apagar el mini o elegir otros botones en
+**Temas > Panel mini primero**; eso manda sobre lo que diga el tema.
 
 **Piezas** (`piezas`):
 

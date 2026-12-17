@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.panel.AjustesDelPanel
+import com.camstagdev.camstyling.panel.Interruptores
 import com.camstagdev.camstyling.panel.LadoDelPanel
 import com.camstagdev.camstyling.panel.ServicioPanel
 import com.camstagdev.camstyling.ui.Explicacion
@@ -74,6 +75,9 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
     val enTodo = remember(cambios) { ajustes.enTodoElTelefono }
     val lado = remember(cambios) { ajustes.lado }
     val atenuacion = remember(cambios) { ajustes.atenuacion }
+    val dosPasos = remember(cambios) { ajustes.dosPasos }
+    val botonesMini = remember(cambios, actual.id) { ajustes.interruptoresMini ?: actual.panel.mini.interruptores }
+    val botonesPropios = remember(cambios) { ajustes.interruptoresMini != null }
 
     fun avisar(texto: String) = Toast.makeText(contexto, texto, Toast.LENGTH_LONG).show()
 
@@ -133,6 +137,40 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
                         onValueChange = { ajustes.atenuacion = it.toInt(); cambios++ },
                     )
                     if (servicio) OutlinedButton(onClick = { ServicioPanel.activo?.abrirPanel() }) { Text("Probar el panel") }
+                }
+            }
+
+            item {
+                Tarjeta {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Panel mini primero", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Switch(checked = dosPasos, onCheckedChange = { ajustes.dosPasos = it; cambios++ })
+                    }
+                    Explicacion(
+                        "Como en Android: deslizar un poco deja el panel a media pantalla con unos pocos botones, el brillo y las " +
+                            "últimas notificaciones. Sigue bajando (o desliza otra vez) para verlo completo." +
+                            if (actual.panel.mini.activo) "" else " El tema elegido lo tiene apagado.",
+                    )
+                    if (dosPasos) {
+                        Text("Botones del mini (hasta ${AjustesMini.MAXIMO}), en el orden en que los toques", style = MaterialTheme.typography.bodyLarge)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Interruptores.todos.values.forEach { i ->
+                                val elegido = i.id in botonesMini
+                                FilterChip(
+                                    selected = elegido,
+                                    enabled = elegido || botonesMini.size < AjustesMini.MAXIMO,
+                                    onClick = {
+                                        ajustes.interruptoresMini = if (elegido) botonesMini - i.id else botonesMini + i.id
+                                        cambios++
+                                    },
+                                    label = { Text(i.nombre(contexto)) },
+                                )
+                            }
+                        }
+                        if (botonesPropios) {
+                            OutlinedButton(onClick = { ajustes.interruptoresMini = null; cambios++ }) { Text("Usar los del tema") }
+                        }
+                    }
                 }
             }
 
