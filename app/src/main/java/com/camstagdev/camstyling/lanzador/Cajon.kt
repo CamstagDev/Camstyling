@@ -31,15 +31,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.temas.LocalTema
+import com.camstagdev.camstyling.temas.rememberImagenDelTema
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -89,7 +93,14 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
     }
 
     val tema = LocalTema.current
-    Column(Modifier.fillMaxSize().background(tema.colores.cajon).margenesDeInicio()) {
+    val imagen = rememberImagenDelTema(tema, tema.inicio.fondoCajon)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(tema.colores.cajon)
+            .then(imagen?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier)
+            .margenesDeInicio(),
+    ) {
         // La manija: deslizarla hacia abajo cierra el cajón.
         Box(
             Modifier.fillMaxWidth().height(36.dp).pointerInput(Unit) {

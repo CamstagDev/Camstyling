@@ -52,14 +52,24 @@
       "interruptores": ["wifi", "bluetooth", "linterna", "nomolestar", "sonido", "rotacion"],
       "brillo": true,
       "notificaciones": 3
-    }
+    },
+    "adorno": null,
+    "altoAdorno": 72,
+    "iconosInterruptores": {}
   },
   "inicio": {
     "tamanoReloj": 64,
-    "sombraTexto": true
+    "sombraTexto": true,
+    "calcomania": null,
+    "tamanoCalcomania": 96,
+    "ladoCalcomania": "arriba",
+    "fondoDock": null,
+    "fondoCajon": null,
+    "fondoPantalla": null
   },
   "iconos": {
     "paquete": null,
-    "forma": null
+    "forma": null,
+    "fondoCarpeta": null
   }
 }

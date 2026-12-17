@@ -181,6 +181,12 @@ data class AjustesPanel(
     val desenfoque: Int = 0,
     /** El panel mini: la parada a media pantalla, como en Android. */
     val mini: AjustesMini = AjustesMini(),
+    /** Una imagen de adorno arriba del panel (la pieza "adorno"). */
+    val adorno: String? = null,
+    /** Alto del adorno, en dp. */
+    val altoAdorno: Int = 72,
+    /** Imágenes propias para los botones, por id: {"wifi": "imagenes/wifi.png"}. */
+    val iconosInterruptores: Map<String, String> = emptyMap(),
 ) {
     companion object {
         fun deJson(j: JSONObject): AjustesPanel {
@@ -199,6 +205,11 @@ data class AjustesPanel(
                     false -> AjustesMini(activo = false)
                     else -> b.mini
                 },
+                adorno = j.textoONulo("adorno"),
+                altoAdorno = j.optInt("altoAdorno", 72).coerceIn(24, 240),
+                iconosInterruptores = j.optJSONObject("iconosInterruptores")?.let { o ->
+                    o.keys().asSequence().mapNotNull { k -> o.textoONulo(k)?.let { k.trim().lowercase() to it } }.toMap()
+                } ?: emptyMap(),
             )
         }
     }
@@ -230,10 +241,39 @@ data class AjustesMini(
     }
 }
 
-/** Detalles del inicio que el tema puede cambiar. */
-data class AjustesInicio(val tamanoReloj: Int = 64, val sombraTexto: Boolean = true) {
+/** Dónde va la calcomanía respecto del reloj. */
+enum class LadoCalcomania { ARRIBA, ABAJO, IZQUIERDA, DERECHA }
+
+/**
+ * Detalles del inicio que el tema puede cambiar. Las imágenes son rutas
+ * dentro del tema ("imagenes/dock.png") o null.
+ */
+data class AjustesInicio(
+    val tamanoReloj: Int = 64,
+    val sombraTexto: Boolean = true,
+    /** Una imagen junto al reloj. */
+    val calcomania: String? = null,
+    /** Lado más largo de la calcomanía, en dp. */
+    val tamanoCalcomania: Int = 96,
+    val ladoCalcomania: LadoCalcomania = LadoCalcomania.ARRIBA,
+    /** Imagen de fondo del dock (va encima del color "dock"). */
+    val fondoDock: String? = null,
+    /** Imagen de fondo del cajón de apps (va encima del color "cajon"). */
+    val fondoCajon: String? = null,
+    /** Fondo de pantalla que trae el tema: en Temas se pone con un botón. */
+    val fondoPantalla: String? = null,
+) {
     companion object {
-        fun deJson(j: JSONObject) = AjustesInicio(j.optInt("tamanoReloj", 64).coerceIn(24, 120), j.optBoolean("sombraTexto", true))
+        fun deJson(j: JSONObject) = AjustesInicio(
+            tamanoReloj = j.optInt("tamanoReloj", 64).coerceIn(24, 120),
+            sombraTexto = j.optBoolean("sombraTexto", true),
+            calcomania = j.textoONulo("calcomania"),
+            tamanoCalcomania = j.optInt("tamanoCalcomania", 96).coerceIn(32, 240),
+            ladoCalcomania = j.enumeracion("ladoCalcomania", LadoCalcomania.ARRIBA),
+            fondoDock = j.textoONulo("fondoDock"),
+            fondoCajon = j.textoONulo("fondoCajon"),
+            fondoPantalla = j.textoONulo("fondoPantalla"),
+        )
     }
 }
 
@@ -242,9 +282,14 @@ data class AjustesInicio(val tamanoReloj: Int = 64, val sombraTexto: Boolean = t
  * appfilter.xml); [forma] recorta todos los íconos ("circulo", "cuadrado",
  * "redondeado", "gota") o null para dejarlos como vienen.
  */
-data class Iconos(val paquete: String? = null, val forma: String? = null) {
+data class Iconos(
+    val paquete: String? = null,
+    val forma: String? = null,
+    /** Imagen de fondo del ícono de las carpetas (va encima del color "carpeta"). */
+    val fondoCarpeta: String? = null,
+) {
     companion object {
-        fun deJson(j: JSONObject) = Iconos(j.textoONulo("paquete"), j.textoONulo("forma"))
+        fun deJson(j: JSONObject) = Iconos(j.textoONulo("paquete"), j.textoONulo("forma"), j.textoONulo("fondoCarpeta"))
     }
 }
 

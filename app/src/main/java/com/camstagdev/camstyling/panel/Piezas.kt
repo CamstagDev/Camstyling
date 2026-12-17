@@ -76,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,10 +90,11 @@ import com.camstagdev.camstyling.perfiles.Perfiles
 import com.camstagdev.camstyling.temas.AjustesMini
 import com.camstagdev.camstyling.temas.EstiloBateria
 import com.camstagdev.camstyling.temas.Tema
+import com.camstagdev.camstyling.temas.rememberImagenDelTema
 import com.camstagdev.camstyling.ui.Modulo
 import com.camstagdev.camstyling.ui.nombreDeApp
-import kotlinx.coroutines.delay
 import kotlin.math.sqrt
+import kotlinx.coroutines.delay
 
 /** Lo que recibe cada pieza del panel. */
 class ContextoPieza(
@@ -112,6 +114,7 @@ class ContextoPieza(
  */
 object Piezas {
     val todas: Map<String, @Composable (ContextoPieza) -> Unit> = mapOf(
+        "adorno" to @Composable { c: ContextoPieza -> Adorno(c) },
         "encabezado" to @Composable { c: ContextoPieza -> Encabezado(c) },
         "brillo" to @Composable { c: ContextoPieza -> Brillo(c) },
         "interruptores" to @Composable { c: ContextoPieza -> Cuadricula(c) },
@@ -135,6 +138,19 @@ private fun Tarjeta(c: ContextoPieza, contenido: @Composable () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(c.tema.formas.tarjeta.dp)).background(c.tema.colores.tarjeta).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { contenido() }
+}
+
+// ---------- adorno ----------
+
+/** La imagen de adorno del tema (panel.adorno), de todo el ancho. */
+@Composable
+private fun Adorno(c: ContextoPieza) {
+    val panel = c.tema.panel
+    val imagen = rememberImagenDelTema(c.tema, panel.adorno, maximo = 1440) ?: return
+    Image(
+        imagen, contentDescription = null, contentScale = ContentScale.Fit,
+        modifier = Modifier.fillMaxWidth().height(panel.altoAdorno.dp),
+    )
 }
 
 // ---------- encabezado ----------
@@ -262,7 +278,12 @@ private fun BotonInterruptor(i: Interruptor, c: ContextoPieza, alto: Int, conNom
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icono, contentDescription = nombre, tint = if (prendido == true) col.sobreEncendido else col.sobreApagado)
+            val propia = rememberImagenDelTema(c.tema, c.tema.panel.iconosInterruptores[i.id], maximo = 256)
+            if (propia != null) {
+                Image(propia, contentDescription = nombre, contentScale = ContentScale.Fit, modifier = Modifier.size((alto * 0.6f).dp))
+            } else {
+                Icon(icono, contentDescription = nombre, tint = if (prendido == true) col.sobreEncendido else col.sobreApagado)
+            }
         }
         if (conNombre) {
             Text(nombre, color = col.texto, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
