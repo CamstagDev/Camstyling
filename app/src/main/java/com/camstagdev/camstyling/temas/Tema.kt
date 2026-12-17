@@ -46,7 +46,7 @@ data class Tema(
                 descripcion = j.optString("descripcion"),
                 colores = j.optJSONObject("colores")?.let { Colores.deJson(it, base) } ?: base,
                 formas = j.optJSONObject("formas")?.let(Formas::deJson) ?: Formas(),
-                letra = j.optJSONObject("letra")?.let(Letra::deJson) ?: Letra(),
+                letra = Letra.de(j.opt("letra")),
                 panel = j.optJSONObject("panel")?.let(AjustesPanel::deJson) ?: AjustesPanel(),
                 inicio = j.optJSONObject("inicio")?.let(AjustesInicio::deJson) ?: AjustesInicio(),
                 iconos = j.optJSONObject("iconos")?.let(Iconos::deJson) ?: Iconos(),
@@ -129,10 +129,34 @@ data class Formas(
     }
 }
 
-/** "sans", "serif", "mono" o un archivo .ttf/.otf del tema ("letras/mia.ttf"). */
+/**
+ * "sans", "serif", "mono" o un archivo .ttf/.otf del tema ("letras/mia.ttf").
+ * [familia] ya viene normalizada: los nombres conocidos en minúsculas.
+ */
 data class Letra(val familia: String = "sans", val escala: Float = 1f) {
     companion object {
-        fun deJson(j: JSONObject) = Letra(j.optString("familia", "sans"), j.optDouble("escala", 1.0).toFloat().coerceIn(0.7f, 1.5f))
+        fun deJson(j: JSONObject) = Letra(
+            normalizar(j.optString("familia", j.optString("fuente", "sans"))),
+            j.optDouble("escala", 1.0).toFloat().coerceIn(0.7f, 1.5f),
+        )
+
+        /** "letra" puede ser un objeto ({"familia": "serif"}) o solo el nombre ("serif"). */
+        fun de(valor: Any?): Letra = when (valor) {
+            is JSONObject -> deJson(valor)
+            is String -> Letra(normalizar(valor))
+            else -> Letra()
+        }
+
+        /** Acepta los nombres de siempre ("sans-serif", "monospace", "Serif "...). Un archivo queda como está. */
+        fun normalizar(texto: String): String {
+            val t = texto.trim()
+            return when (t.lowercase().replace(" ", "").replace("_", "-")) {
+                "", "sans", "sans-serif", "sansserif", "normal", "default", "predeterminada" -> "sans"
+                "serif", "serifa", "con-serifa" -> "serif"
+                "mono", "monospace", "monoespaciada" -> "mono"
+                else -> t
+            }
+        }
     }
 }
 

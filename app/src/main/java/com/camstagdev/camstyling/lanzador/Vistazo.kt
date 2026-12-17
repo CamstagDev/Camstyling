@@ -122,7 +122,7 @@ fun DeUnVistazo(lanzador: Lanzador, conFecha: Boolean) {
             listOfNotNull(Vistazo.alarma(lanzador), if (e.vistazoCalendario) Vistazo.evento(lanzador) else null)
         }
     }
-    val letra = remember(tema.id) { familia(tema) }
+    val letra = remember(tema) { familia(tema) }
     val estilo = TextStyle(
         color = tema.colores.textoInicio,
         fontFamily = letra,

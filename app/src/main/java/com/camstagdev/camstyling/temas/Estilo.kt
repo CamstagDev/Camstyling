@@ -49,19 +49,31 @@ fun TemaDeCamstyling(contenido: @Composable () -> Unit) {
             error = c.error,
         )
     }
-    val letra = remember(tema.id, tema.letra) { tipografia(tema) }
+    val letra = remember(tema) { tipografia(tema) }
     CompositionLocalProvider(LocalTema provides tema) {
         MaterialTheme(colorScheme = colores, typography = letra, content = contenido)
     }
 }
 
 /** La familia de letra del tema ("sans", "serif", "mono" o un archivo suyo). */
-fun familia(tema: Tema): FontFamily = when (tema.letra.familia.lowercase()) {
+fun familia(tema: Tema): FontFamily = when (tema.letra.familia) {
     "sans" -> FontFamily.SansSerif
     "serif" -> FontFamily.Serif
     "mono" -> FontFamily.Monospace
-    else -> tema.archivo(tema.letra.familia)?.let { runCatching { FontFamily(Font(it)) }.getOrNull() } ?: FontFamily.SansSerif
+    else -> archivoDeLetra(tema)?.let { runCatching { FontFamily(Font(it)) }.getOrNull() } ?: FontFamily.SansSerif
 }
+
+/** Cómo se llama la letra del tema, para mostrarla; dice si el archivo no se pudo usar. */
+fun nombreDeLetra(tema: Tema): String = when (val f = tema.letra.familia) {
+    "sans" -> "Sans"
+    "serif" -> "Serif"
+    "mono" -> "Mono"
+    else -> if (archivoDeLetra(tema) != null) f.substringAfterLast('/') else "$f (no se encontró o no se pudo leer: se usa Sans)"
+}
+
+/** El archivo de letra del tema, solo si existe y Android lo puede leer. */
+private fun archivoDeLetra(tema: Tema) =
+    tema.archivo(tema.letra.familia)?.takeIf { runCatching { Typeface.createFromFile(it) }.isSuccess }
 
 private fun tipografia(tema: Tema): Typography {
     val base = Typography()
@@ -91,9 +103,9 @@ fun formaDeIcono(forma: String?): Shape? = when (forma?.lowercase()) {
 }
 
 /** La letra del tema para las vistas de Android (el reloj del inicio). */
-fun tipoDeLetra(tema: Tema): Typeface = when (tema.letra.familia.lowercase()) {
+fun tipoDeLetra(tema: Tema): Typeface = when (tema.letra.familia) {
     "sans" -> Typeface.SANS_SERIF
     "serif" -> Typeface.SERIF
     "mono" -> Typeface.MONOSPACE
-    else -> tema.archivo(tema.letra.familia)?.let { runCatching { Typeface.createFromFile(it) }.getOrNull() } ?: Typeface.SANS_SERIF
+    else -> archivoDeLetra(tema)?.let { runCatching { Typeface.createFromFile(it) }.getOrNull() } ?: Typeface.SANS_SERIF
 }
