@@ -48,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.fondos.Fondos
+import com.camstagdev.camstyling.fondos.Pantalla
 import com.camstagdev.camstyling.panel.AjustesDelPanel
 import com.camstagdev.camstyling.panel.Interruptores
 import com.camstagdev.camstyling.panel.LadoDelPanel
@@ -230,6 +232,17 @@ private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar:
             if (elegido) OutlinedButton(onClick = {}, enabled = false) { Text("En uso") }
             else FilledTonalButton(onClick = alUsar) { Text("Usar") }
             if (t.id != Temas.PREDETERMINADO) OutlinedButton(onClick = alBorrar) { Text("Borrar") }
+        }
+        // El fondo de pantalla del tema no se pone solo: cambiarlo es decisión de quien lo usa.
+        t.archivo(t.inicio.fondoPantalla)?.let { archivo ->
+            val contexto = LocalContext.current
+            val alcance = rememberCoroutineScope()
+            OutlinedButton(onClick = {
+                alcance.launch {
+                    val r = withContext(Dispatchers.IO) { runCatching { Fondos.poner(contexto, Uri.fromFile(archivo), Pantalla.LAS_DOS) } }
+                    Toast.makeText(contexto, if (r.isSuccess) "Fondo del tema puesto" else "No se pudo poner el fondo", Toast.LENGTH_SHORT).show()
+                }
+            }) { Text("Poner su fondo de pantalla") }
         }
     }
 }

@@ -5,9 +5,9 @@ package com.camstagdev.camstyling.lanzador
 import android.content.Intent
 import android.provider.AlarmClock
 import android.view.Gravity
-import android.widget.Toast
 import android.widget.LinearLayout
 import android.widget.TextClock
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -33,14 +33,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -48,50 +50,55 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.camstagdev.camstyling.panel.ServicioPanel
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import com.camstagdev.camstyling.panel.EstadoPanel
 import com.camstagdev.camstyling.panel.PanelRapido
+import com.camstagdev.camstyling.panel.ServicioPanel
+import com.camstagdev.camstyling.temas.LadoCalcomania
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.temas.Temas
 import com.camstagdev.camstyling.temas.formaDeIcono
+import com.camstagdev.camstyling.temas.rememberImagenDelTema
 import com.camstagdev.camstyling.temas.tipoDeLetra
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.unit.IntOffset
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Dónde está lo que se mantuvo presionado, para saber qué ofrecer en el menú. */
 sealed interface Objetivo {
@@ -231,7 +238,7 @@ fun PantallaLanzador(lanzador: Lanzador) {
             },
     ) {
         Column(Modifier.fillMaxSize().margenesDeInicio(escritorio.margen.dp)) {
-            if (escritorio.mostrarReloj) Reloj() else Spacer(Modifier.height(16.dp))
+            if (escritorio.mostrarReloj) RelojConCalcomania() else Spacer(Modifier.height(16.dp))
             if (escritorio.vistazo) DeUnVistazo(lanzador, conFecha = !escritorio.mostrarReloj)
             HorizontalPager(state = paginas, modifier = Modifier.weight(1f).fillMaxWidth()) { numero ->
                 Pagina(
@@ -322,16 +329,48 @@ fun Modifier.margenesDeInicio(extra: Dp = 4.dp): Modifier = this
     .windowInsetsPadding(WindowInsets.safeDrawing.union(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal)))
     .padding(horizontal = extra)
 
+/** El reloj y, si el tema trae una, su calcomanía arriba, abajo o a un lado. */
+@Composable
+private fun RelojConCalcomania() {
+    val tema = LocalTema.current
+    val inicio = tema.inicio
+    val imagen = rememberImagenDelTema(tema, inicio.calcomania, maximo = 720)
+    if (imagen == null) {
+        Reloj()
+        return
+    }
+    val calcomania = @Composable {
+        Image(
+            imagen, contentDescription = null, contentScale = ContentScale.Fit,
+            modifier = Modifier.sizeIn(maxWidth = inicio.tamanoCalcomania.dp, maxHeight = inicio.tamanoCalcomania.dp),
+        )
+    }
+    when (inicio.ladoCalcomania) {
+        LadoCalcomania.ARRIBA, LadoCalcomania.ABAJO -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (inicio.ladoCalcomania == LadoCalcomania.ARRIBA) Box(Modifier.padding(top = 16.dp)) { calcomania() }
+            Reloj(arriba = if (inicio.ladoCalcomania == LadoCalcomania.ARRIBA) 4.dp else 24.dp)
+            if (inicio.ladoCalcomania == LadoCalcomania.ABAJO) Box(Modifier.padding(bottom = 12.dp)) { calcomania() }
+        }
+        LadoCalcomania.IZQUIERDA, LadoCalcomania.DERECHA -> Row(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (inicio.ladoCalcomania == LadoCalcomania.IZQUIERDA) calcomania()
+            Box(Modifier.wrapContentWidth()) { Reloj(anchoCompleto = false) }
+            if (inicio.ladoCalcomania == LadoCalcomania.DERECHA) calcomania()
+        }
+    }
+}
+
 /** Hora y fecha. TextClock se actualiza solo una vez por minuto, sin trabajo extra. */
 @Composable
-private fun Reloj() {
+private fun Reloj(arriba: Dp = 24.dp, anchoCompleto: Boolean = true) {
     val tema = LocalTema.current
     val blanco = tema.colores.textoInicio.toArgb()
     val sombra = if (tema.inicio.sombraTexto) 0x66000000 else 0
     val tamano = tema.inicio.tamanoReloj.toFloat()
     val letra = remember(tema) { tipoDeLetra(tema) }
     // Centrado igual que "De un vistazo": la vista de Android va en una caja de todo el ancho.
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    Box(if (anchoCompleto) Modifier.fillMaxWidth() else Modifier, contentAlignment = Alignment.TopCenter) {
         AndroidView(
             update = { v ->
                 val grupo = v as LinearLayout
@@ -367,7 +406,7 @@ private fun Reloj() {
                     }
                 }
             },
-            modifier = Modifier.padding(top = 24.dp, bottom = 16.dp),
+            modifier = Modifier.padding(top = arriba, bottom = 16.dp),
         )
     }
 }
@@ -582,6 +621,7 @@ fun IconoCarpeta(
     val tema = LocalTema.current
     val apps = carpeta.claves.filter { it !in escritorio.ocultas }.mapNotNull { lanzador.catalogo.buscar(it) }.take(4)
     val propio = iconoDeCarpeta(lanzador, carpeta.id)
+    val fondoCarpeta = rememberImagenDelTema(LocalTema.current, LocalTema.current.iconos.fondoCarpeta, maximo = 256)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -598,7 +638,9 @@ fun IconoCarpeta(
                 // Una cuadrícula fija de 2 x 2 que llena el cuadro (así entran las cuatro en cualquier tamaño).
                 Column(
                     Modifier.size(lado).clip(RoundedCornerShape(percent = tema.formas.carpeta))
-                        .background(carpeta.color?.let { Color(it) } ?: tema.colores.carpeta).padding(lado / 10),
+                        .background(carpeta.color?.let { Color(it) } ?: tema.colores.carpeta)
+                        .then(fondoCarpeta?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier)
+                        .padding(lado / 10),
                 ) {
                     repeat(2) { fila ->
                         Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -651,6 +693,7 @@ private fun Indicador(total: Int, actual: Int) {
 private fun Dock(lanzador: Lanzador, arrastre: Arrastre?, alMantener: (Objetivo) -> Unit, alAbrirCarpeta: (String) -> Unit) {
     val escritorio = lanzador.escritorio
     val hapticos = LocalHapticFeedback.current
+    val imagenDock = rememberImagenDelTema(LocalTema.current, LocalTema.current.inicio.fondoDock, maximo = 1440)
     DisposableEffect(escritorio.dock.size) {
         onDispose { arrastre?.celdas?.keys?.removeAll { it is Lugar.Dock } }
     }
@@ -676,6 +719,10 @@ private fun Dock(lanzador: Lanzador, arrastre: Arrastre?, alMantener: (Objetivo)
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(LocalTema.current.formas.dock.dp))
             .background(if (escritorio.fondoDock) LocalTema.current.colores.dock else Color.Transparent)
+            .then(
+                imagenDock?.takeIf { escritorio.fondoDock }
+                    ?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier,
+            )
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
