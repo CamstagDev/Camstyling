@@ -179,6 +179,8 @@ data class AjustesPanel(
     val imagenFondo: String? = null,
     /** Desenfoque de lo que queda detrás del panel, en dp (0 = sin desenfoque). Android 12 o más. */
     val desenfoque: Int = 0,
+    /** El panel mini: la parada a media pantalla, como en Android. */
+    val mini: AjustesMini = AjustesMini(),
 ) {
     companion object {
         fun deJson(j: JSONObject): AjustesPanel {
@@ -192,6 +194,37 @@ data class AjustesPanel(
                 nombresInterruptores = j.optBoolean("nombresInterruptores", true),
                 imagenFondo = j.textoONulo("imagenFondo"),
                 desenfoque = j.optInt("desenfoque", 0).coerceIn(0, 80),
+                mini = when (val m = j.opt("mini")) {
+                    is JSONObject -> AjustesMini.deJson(m)
+                    false -> AjustesMini(activo = false)
+                    else -> b.mini
+                },
+            )
+        }
+    }
+}
+
+/**
+ * El panel mini: lo que se ve al bajar el panel solo hasta la mitad.
+ * [interruptores] son los botones de su fila (hasta 6), [brillo] si lleva la
+ * barra de brillo y [notificaciones] cuántas muestra debajo (0 = ninguna).
+ */
+data class AjustesMini(
+    val activo: Boolean = true,
+    val interruptores: List<String> = listOf("wifi", "bluetooth", "linterna", "nomolestar", "sonido", "rotacion"),
+    val brillo: Boolean = true,
+    val notificaciones: Int = 3,
+) {
+    companion object {
+        const val MAXIMO = 6
+
+        fun deJson(j: JSONObject): AjustesMini {
+            val b = AjustesMini()
+            return AjustesMini(
+                activo = j.optBoolean("activo", true),
+                interruptores = j.optJSONArray("interruptores")?.textos()?.take(MAXIMO) ?: b.interruptores,
+                brillo = j.optBoolean("brillo", true),
+                notificaciones = j.optInt("notificaciones", b.notificaciones).coerceIn(0, 6),
             )
         }
     }

@@ -6,6 +6,14 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: **panel mini**, como en Android. Deslizar un poco desde arriba lo
+  deja a media pantalla con una fila de hasta 6 botones, el brillo y las
+  últimas notificaciones; seguir bajando (o deslizar otra vez) lo abre
+  completo, y la tarjeta crece con el dedo. Al soltar se queda en la parada
+  más cercana (cerrado, mini o completo) según dónde quedó y qué tan rápido
+  iba. Vale en el inicio y sobre otras apps. En **Temas** se puede apagar y
+  elegir sus botones; los temas lo cambian con `panel.mini` (ver
+  docs/temas.md).
 - Inicio: las apps y el dock ya no quedan en blanco al abrirlo en frío (si
   se dibujaba antes de cargar la lista de apps, no volvía a dibujarse).
 - Panel: **sigue el dedo** al bajarlo, como la cortina de Android, en el

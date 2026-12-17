@@ -23,7 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -39,13 +41,16 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.temas.imagenDelTema
+import kotlin.math.roundToInt
 
 /**
  * El panel de Camstyling: baja desde arriba, en el inicio o (con el servicio
@@ -55,19 +60,33 @@ import com.camstagdev.camstyling.temas.imagenDelTema
  * Sigue el dedo con [estado]: se puede cerrar arrastrándolo hacia arriba
  * (desde la manija, desde lo oscuro de abajo o cuando el contenido ya no
  * se desplaza más) y volver a bajarlo antes de soltar.
+ *
+ * Tiene dos paradas, como la cortina de Android: el mini (una fila de
+ * botones, el brillo y las últimas notificaciones) y el completo. Entre las
+ * dos la tarjeta crece con el dedo y el mini se funde con el completo.
  */
 @Composable
 fun PanelRapido(estado: EstadoPanel, enSistema: Boolean, alCerrar: () -> Unit) {
     val tema = LocalTema.current
     val col = tema.colores
+    val contextoAndroid = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
     val contexto = ContextoPieza(tema, version, refrescar = { version++ }, cerrar = alCerrar, enSistema = enSistema)
     val fondo = remember(tema.id, tema.panel.imagenFondo) { imagenDelTema(tema, tema.panel.imagenFondo) }
     val alto = LocalConfiguration.current.screenHeightDp.dp
     val arrastre = rememberDraggableState { estado.arrastrar(it) }
     val anidado = remember(estado) { ArrastreAnidado(estado) }
+    // Los ajustes de la persona mandan sobre el tema: si quiere el mini y qué botones lleva.
+    val (conMini, botonesMini) = remember(tema.id) {
+        val ajustes = AjustesDelPanel(contextoAndroid)
+        (ajustes.dosPasos && tema.panel.mini.activo) to (ajustes.interruptoresMini ?: tema.panel.mini.interruptores)
+    }
+    val medidas = remember(estado) { Medidas(estado) }
+    // Solo cambia al cruzar de un lado al otro, no en cada cuadro del arrastre.
+    // Mientras no se sepa cuánto mide el mini, se arma para medirlo.
+    val miniALaVista by remember(estado) { derivedStateOf { estado.mini >= 1f || estado.expansion < 1f } }
 
-    // Tocar fuera del panel lo cierra; arrastrar ahí hacia arriba también.
+    // Tocar fuera del panel lo cierra; arrastrar ahí hacia abajo o hacia arriba lo mueve.
     Box(
         Modifier
             .fillMaxSize()
@@ -75,45 +94,138 @@ fun PanelRapido(estado: EstadoPanel, enSistema: Boolean, alCerrar: () -> Unit) {
             .pointerInput(Unit) { detectTapGestures { alCerrar() } }
             .draggable(arrastre, Orientation.Vertical, onDragStopped = { estado.soltar(it) }),
     ) {
-        // Esta caja no se mueve: mide hasta dónde llega el panel abierto.
-        Box(Modifier.fillMaxWidth().onGloballyPositioned { estado.alto = it.boundsInRoot().bottom.coerceAtLeast(1f) }) {
-            Column(
+        // Esta caja no se mueve: mide dónde empieza la tarjeta.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(8.dp)
+                .onGloballyPositioned { medidas.arriba = it.positionInRoot().y },
+        ) {
+            Box(
                 Modifier
                     .fillMaxWidth()
-                    .graphicsLayer { translationY = -(1f - estado.avance.value) * estado.alto }
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(8.dp)
+                    // Hasta el mini la tarjeta baja entera; después se queda y crece.
+                    .graphicsLayer {
+                        translationY = if (medidas.tarjetaMini <= 0f) {
+                            -size.height - medidas.arriba // todavía sin medir: fuera de la pantalla
+                        } else {
+                            (estado.avance.value * estado.alto - medidas.arriba - medidas.tarjetaMini).coerceAtMost(0f)
+                        }
+                    }
                     .clip(RoundedCornerShape(tema.formas.panel.dp))
                     .background(col.fondoPanel)
                     // Los toques dentro del panel no lo cierran.
                     .pointerInput(Unit) { detectTapGestures { } },
             ) {
-                Box {
-                    if (fondo != null) {
-                        Image(fondo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-                    }
-                    Column(
-                        Modifier
-                            .heightIn(max = alto * 0.85f)
-                            .nestedScroll(anidado)
-                            .verticalScroll(rememberScrollState())
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        tema.panel.piezas.forEach { id -> Piezas.todas[id]?.invoke(contexto) }
-                    }
+                if (fondo != null) {
+                    Image(fondo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
                 }
-                // La manija: arrastrarla sube o baja el panel con el dedo.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(28.dp)
-                        .draggable(arrastre, Orientation.Vertical, onDragStopped = { estado.soltar(it) }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(col.textoSuave))
-                }
+                TarjetaDosPasos(
+                    estado = estado,
+                    medidas = medidas,
+                    completo = {
+                        Column(
+                            Modifier
+                                .graphicsLayer { alpha = estado.expansion }
+                                .heightIn(max = alto * 0.85f)
+                                .nestedScroll(anidado)
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            tema.panel.piezas.forEach { id -> Piezas.todas[id]?.invoke(contexto) }
+                        }
+                    },
+                    mini = if (conMini && miniALaVista) {
+                        {
+                            Box(
+                                Modifier
+                                    .graphicsLayer { alpha = 1f - estado.expansion }
+                                    // Tapa al completo: lo que se toque aquí es del mini.
+                                    .pointerInput(Unit) { detectTapGestures { } }
+                                    .draggable(arrastre, Orientation.Vertical, onDragStopped = { estado.soltar(it) })
+                                    .padding(16.dp),
+                            ) { ContenidoMini(contexto, botonesMini) }
+                        }
+                    } else {
+                        null
+                    },
+                    manija = {
+                        // La manija: arrastrarla sube o baja el panel con el dedo.
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(28.dp)
+                                .draggable(arrastre, Orientation.Vertical, onDragStopped = { estado.soltar(it) }),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.width(36.dp).height(4.dp).clip(CircleShape).background(col.textoSuave))
+                        }
+                    },
+                )
             }
+        }
+    }
+}
+
+/** Lo que mide el panel, en px, para saber dónde quedan sus paradas. */
+private class Medidas(private val estado: EstadoPanel) {
+    private var arribaMedido by mutableFloatStateOf(0f)
+    var arriba: Float
+        get() = arribaMedido
+        set(v) {
+            if (v == arribaMedido) return
+            arribaMedido = v
+            if (tarjetaCompleta > 0f) estado.medir(v, tarjetaCompleta, if (tarjetaMini < tarjetaCompleta) tarjetaMini else 0f)
+        }
+    var tarjetaCompleta by mutableFloatStateOf(0f)
+
+    /** Lo que mide la tarjeta en el mini, o la completa si no hay mini. */
+    var tarjetaMini by mutableFloatStateOf(0f)
+
+    fun avisar(completa: Float, enMini: Float?) {
+        // Sin mini a la vista (panel completo) se guarda la última medida del mini.
+        val nuevoMini = enMini ?: if (tarjetaMini >= 1f && tarjetaMini < completa) tarjetaMini else completa
+        if (completa == tarjetaCompleta && nuevoMini == tarjetaMini) return
+        tarjetaCompleta = completa
+        tarjetaMini = nuevoMini
+        estado.medir(arriba, completa, if (nuevoMini < completa) nuevoMini else 0f)
+    }
+}
+
+/**
+ * La tarjeta del panel: el contenido completo y el mini uno encima del otro,
+ * y la manija abajo. Su alto va del mini al completo según
+ * [EstadoPanel.expansion]; como solo se lee al acomodar, arrastrar no
+ * vuelve a armar el contenido.
+ */
+@Composable
+private fun TarjetaDosPasos(
+    estado: EstadoPanel,
+    medidas: Medidas,
+    completo: @Composable () -> Unit,
+    mini: (@Composable () -> Unit)?,
+    manija: @Composable () -> Unit,
+) {
+    Layout(contents = listOf(completo, mini ?: {}, manija)) { (deCompleto, deMini, deManija), restricciones ->
+        val libre = restricciones.copy(minHeight = 0)
+        val pCompleto = deCompleto.map { it.measure(libre) }
+        val pMini = deMini.map { it.measure(libre) }
+        val pManija = deManija.map { it.measure(libre) }
+        val altoCompleto = pCompleto.maxOfOrNull { it.height } ?: 0
+        val altoManija = pManija.maxOfOrNull { it.height } ?: 0
+        val altoMini = pMini.maxOfOrNull { it.height }?.coerceAtMost(altoCompleto)
+        medidas.avisar((altoCompleto + altoManija).toFloat(), altoMini?.let { (it + altoManija).toFloat() })
+        val base = altoMini ?: altoCompleto
+        val t = estado.expansion
+        val visible = (base + (altoCompleto - base) * t).roundToInt()
+        val alto = visible + altoManija
+        layout(restricciones.maxWidth, alto) {
+            pCompleto.forEach { it.place(0, 0) }
+            // Ya en el completo, el mini ni se dibuja ni recibe toques.
+            if (t < 1f) pMini.forEach { it.place(0, 0) }
+            pManija.forEach { it.place(0, visible) }
         }
     }
 }

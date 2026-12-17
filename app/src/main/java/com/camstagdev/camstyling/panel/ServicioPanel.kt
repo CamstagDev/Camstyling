@@ -61,6 +61,16 @@ class AjustesDelPanel(contexto: Context) {
     var atenuacion: Int
         get() = prefs.getInt("atenuacion", 40)
         set(v) = prefs.edit { putInt("atenuacion", v.coerceIn(20, 80)) }
+
+    /** Si el panel para primero en el mini (como Android) o baja completo de una vez. */
+    var dosPasos: Boolean
+        get() = prefs.getBoolean("dos_pasos", true)
+        set(v) = prefs.edit { putBoolean("dos_pasos", v) }
+
+    /** Los botones del panel mini que eligió la persona, o null para usar los del tema. */
+    var interruptoresMini: List<String>?
+        get() = prefs.getString("interruptores_mini", null)?.split(',')?.filter { it.isNotBlank() }
+        set(v) = prefs.edit { if (v == null) remove("interruptores_mini") else putString("interruptores_mini", v.joinToString(",")) }
 }
 
 /** "Atenuar más": una capa oscura sobre toda la pantalla, por debajo del brillo mínimo. */

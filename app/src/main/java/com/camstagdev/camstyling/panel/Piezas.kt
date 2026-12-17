@@ -86,6 +86,7 @@ import com.camstagdev.camstyling.MainActivity
 import com.camstagdev.camstyling.adicionales.AjustesAdicionales
 import com.camstagdev.camstyling.avisos.EscuchaNotificaciones
 import com.camstagdev.camstyling.perfiles.Perfiles
+import com.camstagdev.camstyling.temas.AjustesMini
 import com.camstagdev.camstyling.temas.EstiloBateria
 import com.camstagdev.camstyling.temas.Tema
 import com.camstagdev.camstyling.ui.Modulo
@@ -214,12 +215,20 @@ private fun Brillo(c: ContextoPieza) {
 
 @Composable
 private fun Cuadricula(c: ContextoPieza) {
-    val contexto = LocalContext.current
-    val col = c.tema.colores
     val panel = c.tema.panel
     val fraccion = 1f / panel.columnas
+    EscucharLinterna(c)
+    FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = panel.columnas) {
+        panel.interruptores.mapNotNull { Interruptores.todos[it] }.forEach { i ->
+            BotonInterruptor(i, c, alto = 56, conNombre = panel.nombresInterruptores, modifier = Modifier.fillMaxWidth(fraccion).padding(4.dp))
+        }
+    }
+}
 
-    // La linterna solo se sabe escuchando: mientras el panel está abierto.
+/** La linterna solo se sabe escuchando: mientras el panel está abierto. */
+@Composable
+private fun EscucharLinterna(c: ContextoPieza) {
+    val contexto = LocalContext.current
     DisposableEffect(Unit) {
         val camaras = contexto.getSystemService(CameraManager::class.java)
         val escucha = object : CameraManager.TorchCallback() {
@@ -231,34 +240,68 @@ private fun Cuadricula(c: ContextoPieza) {
         runCatching { camaras.registerTorchCallback(escucha, null) }
         onDispose { runCatching { camaras.unregisterTorchCallback(escucha) } }
     }
+}
 
-    FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = panel.columnas) {
-        panel.interruptores.mapNotNull { Interruptores.todos[it] }.forEach { i ->
-            val prendido = remember(c.version) { runCatching { i.estado(contexto) }.getOrNull() }
-            val nombre = remember(c.version) { i.nombre(contexto) }
-            val icono = remember(c.version) { i.icono(contexto) }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth(fraccion).padding(4.dp),
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(c.tema.formas.interruptor.dp))
-                        .background(if (prendido == true) col.encendido else col.apagado)
-                        .combinedClickable(
-                            onClick = { if (runCatching { i.tocar(contexto) }.getOrDefault(false)) c.cerrar() else c.refrescar() },
-                            onLongClick = { i.ajuste?.let { abrirDesdePanel(contexto, Intent(it), c) } },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(icono, contentDescription = nombre, tint = if (prendido == true) col.sobreEncendido else col.sobreApagado)
-                }
-                if (panel.nombresInterruptores) {
-                    Text(nombre, color = col.texto, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                }
+@Composable
+private fun BotonInterruptor(i: Interruptor, c: ContextoPieza, alto: Int, conNombre: Boolean, modifier: Modifier) {
+    val contexto = LocalContext.current
+    val col = c.tema.colores
+    val prendido = remember(c.version) { runCatching { i.estado(contexto) }.getOrNull() }
+    val nombre = remember(c.version) { i.nombre(contexto) }
+    val icono = remember(c.version) { i.icono(contexto) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(alto.dp)
+                .clip(RoundedCornerShape(c.tema.formas.interruptor.dp))
+                .background(if (prendido == true) col.encendido else col.apagado)
+                .combinedClickable(
+                    onClick = { if (runCatching { i.tocar(contexto) }.getOrDefault(false)) c.cerrar() else c.refrescar() },
+                    onLongClick = { i.ajuste?.let { abrirDesdePanel(contexto, Intent(it), c) } },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icono, contentDescription = nombre, tint = if (prendido == true) col.sobreEncendido else col.sobreApagado)
+        }
+        if (conNombre) {
+            Text(nombre, color = col.texto, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        }
+    }
+}
+
+// ---------- panel mini ----------
+
+/**
+ * Lo que se ve con el panel a media pantalla: una fila con los botones más
+ * usados, la barra de brillo y las últimas notificaciones, según el tema
+ * (panel.mini) y lo que la persona eligió en Temas.
+ */
+@Composable
+internal fun ContenidoMini(c: ContextoPieza, interruptores: List<String>) {
+    val mini = c.tema.panel.mini
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val botones = interruptores.mapNotNull { Interruptores.todos[it] }.take(AjustesMini.MAXIMO)
+        if (botones.isNotEmpty()) {
+            EscucharLinterna(c)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                botones.forEach { i -> BotonInterruptor(i, c, alto = 48, conNombre = false, modifier = Modifier.weight(1f)) }
             }
+        }
+        if (mini.brillo) Brillo(c)
+        if (mini.notificaciones > 0) AvisosMini(c, mini.notificaciones)
+    }
+}
+
+@Composable
+private fun AvisosMini(c: ContextoPieza, cuantas: Int) {
+    val escucha = EscuchaNotificaciones.activa ?: return
+    val avisos = remember(c.version) { escucha.enLaBarra().sortedByDescending { it.postTime } }
+    if (avisos.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        avisos.take(cuantas).forEach { a -> FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
+        if (avisos.size > cuantas) {
+            Text("y ${avisos.size - cuantas} más: baja el panel para verlas", color = c.tema.colores.textoSuave, fontSize = 12.sp)
         }
     }
 }
