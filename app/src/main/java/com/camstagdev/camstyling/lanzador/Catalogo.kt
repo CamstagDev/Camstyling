@@ -57,7 +57,8 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
     var cargado by mutableStateOf(false)
         private set
 
-    private var porClave: Map<String, AppDeInicio> = emptyMap()
+    // Es estado de Compose: las páginas y el dock buscan aquí y se redibujan cuando termina la carga.
+    private var porClave by mutableStateOf<Map<String, AppDeInicio>>(emptyMap())
 
     /** El paquete de íconos en uso (del tema o elegido aparte), o null para los de cada app. */
     private var iconos: PaqueteDeIconos? = null
