@@ -37,7 +37,8 @@ data class Tema(
         const val FORMATO = 1
 
         fun deJson(texto: String, carpeta: File?): Tema {
-            val j = JSONObject(texto)
+            // El Bloc de notas de Windows guarda con BOM al principio: JSONObject no lo acepta.
+            val j = JSONObject(texto.removePrefix("\uFEFF"))
             val base = Colores()
             return Tema(
                 id = j.getString("id").filter { it.isLetterOrDigit() || it == '-' || it == '_' }.ifEmpty { error("El tema no tiene id") },

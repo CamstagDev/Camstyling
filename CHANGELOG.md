@@ -6,6 +6,17 @@ la versión nueva.
 
 ## Sin publicar
 
+- Arreglos de la prueba en el teléfono:
+  - "Usar como inicio" ya abre el diálogo de Android (se cerraba al
+    instante). Si Android no lo muestra, abre Ajustes > App de inicio.
+  - Los puntos de notificación ya no cuentan de más: apps como Instagram
+    ponen el total en cada notificación y se sumaban.
+  - Las carpetas muestran sus cuatro íconos en cualquier tamaño (en el dock
+    salían dos), y en una carpeta abierta los íconos quedan centrados.
+  - La hora queda centrada, igual que "De un vistazo".
+  - Deslizar hacia abajo con el cajón abierto ya no abre el panel encima.
+  - Los temas .zip hechos en Windows se importan (rutas con "\", nombres
+    con tildes y tema.json guardado con el Bloc de notas).
 - Inicio: **arrastrar y soltar**. Mantén presionada una app o carpeta y
   muévela: sobre otra app hace una carpeta, sobre una carpeta entra, en el
   borde de otro ícono se pone antes o después, en un espacio vacío va al

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -189,14 +188,17 @@ fun PantallaLanzador(lanzador: Lanzador) {
                 val (destino, modo) = arrastre.destino(punto, paginas.currentPage) ?: return@seguirArrastre
                 lanzador.cambiar(lanzador.escritorio.soltar(o, destino, modo, paginas.currentPage))
             }
-            .pointerInput(escritorio.gestoAbajo, escritorio.gestoArriba, escritorio.tecladoCajon) {
+            .pointerInput(escritorio.gestoAbajo, escritorio.gestoArriba, escritorio.tecladoCajon, cajon, panel, ajustes) {
                 var recorrido = 0f
                 detectVerticalDragGestures(
                     onDragStart = { recorrido = 0f },
                     onVerticalDrag = { _, paso -> recorrido += paso },
                     onDragEnd = {
-                        if (recorrido < -umbral) hacer(escritorio.gestoArriba)
-                        else if (recorrido > umbral) hacer(escritorio.gestoAbajo)
+                        // Con el cajón, el panel o los ajustes abiertos, los gestos del inicio no hacen nada.
+                        if (!cajon && !panel && !ajustes) {
+                            if (recorrido < -umbral) hacer(escritorio.gestoArriba)
+                            else if (recorrido > umbral) hacer(escritorio.gestoAbajo)
+                        }
                     },
                 )
             },
@@ -301,41 +303,46 @@ private fun Reloj() {
     val sombra = if (tema.inicio.sombraTexto) 0x66000000 else 0
     val tamano = tema.inicio.tamanoReloj.toFloat()
     val letra = remember(tema.id) { tipoDeLetra(tema) }
-    AndroidView(
-        update = { v ->
-            val grupo = v as LinearLayout
-            (0 until grupo.childCount).map { grupo.getChildAt(it) as TextClock }.forEachIndexed { i, t ->
-                t.setTextColor(blanco)
-                t.typeface = letra
-                t.setShadowLayer(if (i == 0) 8f else 6f, 0f, if (i == 0) 2f else 1f, sombra)
-                if (i == 0) t.textSize = tamano
-            }
-        },
-        factory = { ctx ->
-            LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                addView(TextClock(ctx).apply {
-                    textSize = 64f
-                    setTextColor(blanco)
-                    format12Hour = "h:mm"
-                    format24Hour = "H:mm"
-                    setShadowLayer(8f, 0f, 2f, 0x66000000)
-                })
-                addView(TextClock(ctx).apply {
-                    textSize = 16f
-                    setTextColor(blanco)
-                    format12Hour = "EEEE d 'de' MMMM"
-                    format24Hour = "EEEE d 'de' MMMM"
-                    setShadowLayer(6f, 0f, 1f, 0x66000000)
-                })
-                setOnClickListener {
-                    runCatching { ctx.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    // Centrado igual que "De un vistazo": la vista de Android va en una caja de todo el ancho.
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        AndroidView(
+            update = { v ->
+                val grupo = v as LinearLayout
+                (0 until grupo.childCount).map { grupo.getChildAt(it) as TextClock }.forEachIndexed { i, t ->
+                    t.setTextColor(blanco)
+                    t.typeface = letra
+                    t.setShadowLayer(if (i == 0) 8f else 6f, 0f, if (i == 0) 2f else 1f, sombra)
+                    if (i == 0) t.textSize = tamano
                 }
-            }
-        },
-        modifier = Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 16.dp),
-    )
+            },
+            factory = { ctx ->
+                LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    addView(TextClock(ctx).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        textSize = 64f
+                        setTextColor(blanco)
+                        format12Hour = "h:mm"
+                        format24Hour = "H:mm"
+                        setShadowLayer(8f, 0f, 2f, 0x66000000)
+                    })
+                    addView(TextClock(ctx).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        textSize = 16f
+                        setTextColor(blanco)
+                        format12Hour = "EEEE d 'de' MMMM"
+                        format24Hour = "EEEE d 'de' MMMM"
+                        setShadowLayer(6f, 0f, 1f, 0x66000000)
+                    })
+                    setOnClickListener {
+                        runCatching { ctx.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
+                }
+            },
+            modifier = Modifier.padding(top = 24.dp, bottom = 16.dp),
+        )
+    }
 }
 
 /** Una fila de la cuadrícula: celdas (apps y carpetas) o un widget de todo el ancho. */
@@ -561,12 +568,19 @@ fun IconoCarpeta(
             if (propio != null) {
                 Image(propio, contentDescription = carpeta.nombre, modifier = Modifier.size(lado).clip(RoundedCornerShape(percent = tema.formas.carpeta)))
             } else {
-                Box(
+                // Una cuadrícula fija de 2 x 2 que llena el cuadro (así entran las cuatro en cualquier tamaño).
+                Column(
                     Modifier.size(lado).clip(RoundedCornerShape(percent = tema.formas.carpeta))
-                        .background(carpeta.color?.let { Color(it.toInt()) } ?: tema.colores.carpeta).padding(lado / 10),
+                        .background(carpeta.color?.let { Color(it) } ?: tema.colores.carpeta).padding(lado / 10),
                 ) {
-                    FlowRow(maxItemsInEachRow = 2, horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.SpaceEvenly) {
-                        apps.forEach { Image(it.icono, contentDescription = null, modifier = Modifier.size(lado * 0.38f)) }
+                    repeat(2) { fila ->
+                        Row(Modifier.weight(1f).fillMaxWidth()) {
+                            repeat(2) { col ->
+                                Box(Modifier.weight(1f).fillMaxSize().padding(lado / 40), contentAlignment = Alignment.Center) {
+                                    apps.getOrNull(fila * 2 + col)?.let { Image(it.icono, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+                                }
+                            }
+                        }
                     }
                 }
             }

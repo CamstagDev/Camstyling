@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.lanzador.Lanzador
 import com.camstagdev.camstyling.lanzador.SistemaDeInicio
+import com.camstagdev.camstyling.lanzador.rememberPedirSerInicio
 import com.camstagdev.camstyling.sistema.Respaldo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -141,9 +142,10 @@ private fun TarjetaLanzador(vecesAlFrente: Int) {
                     "widgets y un panel propio al deslizar hacia abajo. Puedes volver a la de antes cuando quieras."
             },
         )
+        val pedirSerInicio = rememberPedirSerInicio()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!esInicio) {
-                FilledTonalButton(onClick = { contexto.startActivity(SistemaDeInicio.pedirSerInicio(contexto)) }) { Text("Usar como inicio") }
+                FilledTonalButton(onClick = pedirSerInicio) { Text("Usar como inicio") }
             }
             OutlinedButton(onClick = { contexto.startActivity(Intent(contexto, Lanzador::class.java)) }) { Text("Ver el inicio") }
         }

@@ -159,7 +159,9 @@ class EscuchaNotificaciones : NotificationListenerService() {
         Puntos.cuentas = enLaBarra()
             .filter { clasificacion == null || !clasificacion.getRanking(it.key, r) || r.canShowBadge() }
             .groupBy { it.packageName }
-            .mapValues { (_, lista) -> lista.sumOf { it.notification.number.takeIf { n -> n > 0 } ?: 1 } }
+            // Muchas apps (Instagram, WhatsApp) ponen en cada notificación el total sin leer:
+            // sumarlos cuenta de más. Se toma el mayor entre cuántas hay y el número más alto.
+            .mapValues { (_, lista) -> maxOf(lista.size, lista.maxOf { it.notification.number }) }
     }
 
     override fun onListenerConnected() {
