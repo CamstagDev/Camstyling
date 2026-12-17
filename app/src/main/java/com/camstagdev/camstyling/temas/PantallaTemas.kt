@@ -184,6 +184,10 @@ private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar:
             }
         }
         if (t.descripcion.isNotBlank()) Explicacion(t.descripcion)
+        // La muestra va con la letra del tema, para ver que se aplica antes de usarlo.
+        val letra = remember(t) { familia(t) }
+        val nombreLetra = remember(t) { nombreDeLetra(t) }
+        Text("Aa Bb 123 · Letra: $nombreLetra", style = MaterialTheme.typography.bodyMedium.copy(fontFamily = letra))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (elegido) OutlinedButton(onClick = {}, enabled = false) { Text("En uso") }
             else FilledTonalButton(onClick = alUsar) { Text("Usar") }

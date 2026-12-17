@@ -302,7 +302,7 @@ private fun Reloj() {
     val blanco = tema.colores.textoInicio.toArgb()
     val sombra = if (tema.inicio.sombraTexto) 0x66000000 else 0
     val tamano = tema.inicio.tamanoReloj.toFloat()
-    val letra = remember(tema.id) { tipoDeLetra(tema) }
+    val letra = remember(tema) { tipoDeLetra(tema) }
     // Centrado igual que "De un vistazo": la vista de Android va en una caja de todo el ancho.
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         AndroidView(

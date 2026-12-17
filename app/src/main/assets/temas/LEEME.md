@@ -85,7 +85,11 @@ del lado (0 = cuadrado, 50 = círculo; por defecto 33).
 ### letra
 
 - `familia`: `"sans"`, `"serif"`, `"mono"` o un archivo del tema, por ejemplo
-  `"letras/mi-letra.ttf"`.
+  `"letras/mi-letra.ttf"`. También sirven `"sans-serif"` y `"monospace"`, y
+  da igual si van con mayúsculas. Se puede escribir corto: `"letra": "serif"`.
+- En Temas, cada tema muestra una muestra con su letra y su nombre ("Letra:
+  Serif"). Si el archivo no se encuentra o no se puede leer, lo dice y se usa
+  Sans.
 - `escala`: tamaño del texto, de `0.7` a `1.5` (`1.0` = normal).
 
 ### panel
