@@ -69,6 +69,8 @@ class Lanzador : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         ModoSeguro.vigilar(this)
+        // Un fallo al abrir el inicio también cuenta.
+        ModoSeguro.inicioVisible = true
         almacen = AlmacenEscritorio(this)
         escritorio = almacen.leer()
         encenderPuntos()

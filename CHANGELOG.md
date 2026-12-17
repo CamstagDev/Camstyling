@@ -22,6 +22,14 @@ la versión nueva.
   - Deslizar hacia abajo con el cajón abierto ya no abre el panel encima.
   - Los temas .zip hechos en Windows se importan (rutas con "\", nombres
     con tildes y tema.json guardado con el Bloc de notas).
+- Temas: la letra del tema ("serif", "mono" o un archivo) se lee mejor:
+  acepta "sans-serif", "monospace", mayúsculas y la forma corta
+  `"letra": "serif"`. El reloj y "De un vistazo" cambian de letra al volver
+  a importar un tema que ya estaba en uso. Cada tema muestra en Temas una
+  muestra con su letra y dice si su archivo de letra no se pudo usar.
+- Inicio: si se cae dos veces seguidas, abre el modo seguro directo; antes
+  Android preguntaba qué inicio usar y el modo seguro solo salía si se
+  elegía Camstyling. Un fallo mientras el inicio se abre también cuenta.
 - Inicio: **arrastrar y soltar**. Mantén presionada una app o carpeta y
   muévela: sobre otra app hace una carpeta, sobre una carpeta entra, en el
   borde de otro ícono se pone antes o después, en un espacio vacío va al
