@@ -6,6 +6,13 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: **en curso**. Lo que está pasando en otras apps (un viaje de Uber,
+  la navegación, una descarga, un temporizador) sale en el panel con su
+  progreso, y tocarlo abre la app. El panel mini ahora también muestra lo
+  que suena (YouTube, Spotify...) con sus botones y lo que está en curso,
+  como la cortina de Android. Las notificaciones del panel se actualizan
+  solas mientras está abierto. Los temas lo eligen con la pieza `encurso` y
+  `mini.enCurso`.
 - Panel: la zona del gesto fuera del inicio viene por defecto en **todo el
   ancho** (antes, mitad izquierda). Quien la tenía en mitad izquierda pasa a
   todo el ancho una vez; se puede volver a elegir en Temas.

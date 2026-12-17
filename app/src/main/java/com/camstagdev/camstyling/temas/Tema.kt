@@ -167,7 +167,7 @@ enum class EstiloBateria { BARRA, ANILLO, TEXTO }
 
 /** Qué muestra el panel, en qué orden y cómo. */
 data class AjustesPanel(
-    val piezas: List<String> = listOf("encabezado", "brillo", "interruptores", "multimedia", "bateria", "perfiles", "volumen", "notificaciones"),
+    val piezas: List<String> = listOf("encabezado", "brillo", "interruptores", "multimedia", "encurso", "bateria", "perfiles", "volumen", "notificaciones"),
     val interruptores: List<String> = listOf(
         "wifi", "bluetooth", "datos", "linterna", "nomolestar", "sonido", "rotacion", "ubicacion", "modoavion", "atenuar", "perfil", "captura",
     ),
@@ -218,12 +218,15 @@ data class AjustesPanel(
 /**
  * El panel mini: lo que se ve al bajar el panel solo hasta la mitad.
  * [interruptores] son los botones de su fila (hasta 6), [brillo] si lleva la
- * barra de brillo y [notificaciones] cuántas muestra debajo (0 = ninguna).
+ * barra de brillo, [enCurso] si muestra lo que suena y lo que está pasando
+ * en otras apps (un viaje, una descarga), y [notificaciones] cuántas
+ * muestra debajo (0 = ninguna).
  */
 data class AjustesMini(
     val activo: Boolean = true,
     val interruptores: List<String> = listOf("wifi", "bluetooth", "linterna", "nomolestar", "sonido", "rotacion"),
     val brillo: Boolean = true,
+    val enCurso: Boolean = true,
     val notificaciones: Int = 3,
 ) {
     companion object {
@@ -235,6 +238,7 @@ data class AjustesMini(
                 activo = j.optBoolean("activo", true),
                 interruptores = j.optJSONArray("interruptores")?.textos()?.take(MAXIMO) ?: b.interruptores,
                 brillo = j.optBoolean("brillo", true),
+                enCurso = j.optBoolean("enCurso", true),
                 notificaciones = j.optInt("notificaciones", b.notificaciones).coerceIn(0, 6),
             )
         }

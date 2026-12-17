@@ -85,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.camstagdev.camstyling.MainActivity
 import com.camstagdev.camstyling.adicionales.AjustesAdicionales
+import androidx.core.graphics.drawable.toBitmap
 import com.camstagdev.camstyling.avisos.EscuchaNotificaciones
 import com.camstagdev.camstyling.perfiles.Perfiles
 import com.camstagdev.camstyling.temas.AjustesMini
@@ -119,6 +120,7 @@ object Piezas {
         "brillo" to @Composable { c: ContextoPieza -> Brillo(c) },
         "interruptores" to @Composable { c: ContextoPieza -> Cuadricula(c) },
         "multimedia" to @Composable { c: ContextoPieza -> Multimedia(c) },
+        "encurso" to @Composable { c: ContextoPieza -> EnCurso(c) },
         "bateria" to @Composable { c: ContextoPieza -> Bateria(c) },
         "perfiles" to @Composable { c: ContextoPieza -> PerfilesRapidos(c) },
         "volumen" to @Composable { c: ContextoPieza -> Volumen(c) },
@@ -310,6 +312,10 @@ internal fun ContenidoMini(c: ContextoPieza, interruptores: List<String>) {
             }
         }
         if (mini.brillo) Brillo(c)
+        if (mini.enCurso) {
+            Multimedia(c)
+            EnCurso(c)
+        }
         if (mini.notificaciones > 0) AvisosMini(c, mini.notificaciones)
     }
 }
@@ -317,7 +323,7 @@ internal fun ContenidoMini(c: ContextoPieza, interruptores: List<String>) {
 @Composable
 private fun AvisosMini(c: ContextoPieza, cuantas: Int) {
     val escucha = EscuchaNotificaciones.activa ?: return
-    val avisos = remember(c.version) { escucha.enLaBarra().sortedByDescending { it.postTime } }
+    val avisos = remember(c.version, EscuchaNotificaciones.cambios) { escucha.enLaBarra().sortedByDescending { it.postTime } }
     if (avisos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         avisos.take(cuantas).forEach { a -> FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
@@ -404,6 +410,62 @@ internal fun mandar(contexto: Context, intento: PendingIntent) {
         null
     }
     runCatching { intento.send(contexto, 0, null, null, null, null, opciones) }
+}
+
+// ---------- en curso ----------
+
+/**
+ * Lo que está pasando en otras apps (un viaje de Uber, la navegación, una
+ * descarga...): una fila por cada una con su progreso si lo tiene. Se
+ * actualiza sola; tocar una abre su app. Sin nada en curso no ocupa lugar.
+ */
+@Composable
+private fun EnCurso(c: ContextoPieza) {
+    val escucha = EscuchaNotificaciones.activa ?: return
+    val actividades = remember(c.version, EscuchaNotificaciones.cambios) { escucha.enCurso() }
+    if (actividades.isEmpty()) return
+    Tarjeta(c) {
+        actividades.take(4).forEach { a -> FilaEnCurso(a, c) }
+    }
+}
+
+@Composable
+private fun FilaEnCurso(a: StatusBarNotification, c: ContextoPieza) {
+    val contexto = LocalContext.current
+    val col = c.tema.colores
+    val extras = a.notification.extras
+    val app = remember(a.packageName) { nombreDeApp(contexto, a.packageName) }
+    val icono = remember(a.packageName) {
+        runCatching { contexto.packageManager.getApplicationIcon(a.packageName).toBitmap(96, 96).asImageBitmap() }.getOrNull()
+    }
+    val titulo = extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString().orEmpty()
+    val texto = (extras.getCharSequence(android.app.Notification.EXTRA_TEXT) ?: extras.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT))
+        ?.toString().orEmpty()
+    val maximo = extras.getInt(android.app.Notification.EXTRA_PROGRESS_MAX, 0)
+    val progreso = extras.getInt(android.app.Notification.EXTRA_PROGRESS, 0)
+    val indeterminado = extras.getBoolean(android.app.Notification.EXTRA_PROGRESS_INDETERMINATE, false)
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .combinedClickable(onClick = { a.notification.contentIntent?.let { mandar(contexto, it) }; c.cerrar() })
+            .padding(vertical = 4.dp),
+    ) {
+        if (icono != null) Image(icono, contentDescription = null, modifier = Modifier.size(36.dp))
+        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(app, color = col.acento, fontSize = 12.sp, maxLines = 1)
+            Text(titulo.ifBlank { "En curso" }, color = col.texto, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+            if (texto.isNotBlank()) Text(texto, color = col.textoSuave, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+            val barra = Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp).clip(RoundedCornerShape(c.tema.formas.barra.dp))
+            when {
+                indeterminado -> LinearProgressIndicator(color = col.encendido, trackColor = col.apagado, modifier = barra)
+                maximo > 0 -> LinearProgressIndicator(
+                    progress = { (progreso.toFloat() / maximo).coerceIn(0f, 1f) },
+                    color = col.encendido, trackColor = col.apagado, strokeCap = StrokeCap.Round, modifier = barra,
+                )
+            }
+        }
+    }
 }
 
 // ---------- batería ----------
@@ -547,7 +609,7 @@ private fun Notificaciones(c: ContextoPieza) {
     val contexto = LocalContext.current
     val col = c.tema.colores
     val escucha = EscuchaNotificaciones.activa
-    val avisos = remember(c.version) { escucha?.enLaBarra().orEmpty().sortedByDescending { it.postTime } }
+    val avisos = remember(c.version, EscuchaNotificaciones.cambios) { escucha?.enLaBarra().orEmpty().sortedByDescending { it.postTime } }
 
     Tarjeta(c) {
         Row(verticalAlignment = Alignment.CenterVertically) {

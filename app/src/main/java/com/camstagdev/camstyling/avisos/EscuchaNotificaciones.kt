@@ -9,6 +9,9 @@ import android.net.Uri
 import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.camstagdev.camstyling.adicionales.Carga
 import com.camstagdev.camstyling.lanzador.Puntos
 import com.camstagdev.camstyling.perfiles.Conexiones
@@ -42,6 +45,7 @@ class EscuchaNotificaciones : NotificationListenerService() {
     private val trabajo = Executors.newSingleThreadExecutor()
 
     override fun onNotificationPosted(aviso: StatusBarNotification, clasificacion: RankingMap?) {
+        cambios++
         recontar()
         if (aviso.packageName == packageName) return
         val notificacion = aviso.notification
@@ -123,6 +127,7 @@ class EscuchaNotificaciones : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(aviso: StatusBarNotification) {
+        cambios++
         recontar()
         yaAvisadas.remove(aviso.key)
         Recordatorio.cancelar(this, aviso.key)
@@ -131,6 +136,25 @@ class EscuchaNotificaciones : NotificationListenerService() {
     /** Lo que está ahora en la barra y avisa (para posponerlo desde la app). */
     fun enLaBarra(): List<StatusBarNotification> = runCatching { activeNotifications.toList() }.getOrDefault(emptyList())
         .filter { it.packageName != packageName && !it.isOngoing && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+
+    /**
+     * Lo que está pasando ahora en otras apps (un viaje, una navegación, una
+     * descarga, un temporizador): las notificaciones fijas, sin las de música
+     * o video (esas van en "multimedia") ni las que Android esconde del todo.
+     */
+    fun enCurso(): List<StatusBarNotification> {
+        val clasificacion = runCatching { currentRanking }.getOrNull()
+        val r = Ranking()
+        return runCatching { activeNotifications.toList() }.getOrDefault(emptyList())
+            .filter { it.packageName != packageName && it.isOngoing && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+            .filterNot { esMultimedia(it.notification) }
+            .filter { clasificacion == null || !clasificacion.getRanking(it.key, r) || r.importance > NotificationManager.IMPORTANCE_MIN }
+            .sortedByDescending { it.postTime }
+    }
+
+    private fun esMultimedia(n: Notification): Boolean =
+        n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) ||
+            n.extras.getString(Notification.EXTRA_TEMPLATE).orEmpty().contains("MediaStyle")
 
     /** Aparta una notificación hasta [hasta] (milisegundos). */
     fun posponer(clave: String, hasta: Long) {
@@ -194,6 +218,10 @@ class EscuchaNotificaciones : NotificationListenerService() {
         /** El servicio conectado, para que el recordatorio vea si la notificación sigue en la barra. */
         @Volatile
         var activa: EscuchaNotificaciones? = null
+            private set
+
+        /** Sube con cada notificación que llega, cambia o se va: el panel se actualiza solo. */
+        var cambios by mutableIntStateOf(0)
             private set
     }
 }
