@@ -11,13 +11,16 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
@@ -30,6 +33,9 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.camstagdev.camstyling.temas.Temas
 import com.camstagdev.camstyling.temas.TemaDeCamstyling
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 
 /** Dónde se escucha el gesto hacia abajo fuera del inicio. */
 enum class LadoDelPanel(val texto: String) {
@@ -86,7 +92,11 @@ class ServicioPanel : AccessibilityService() {
 
     private var franja: View? = null
     private var panel: View? = null
+    private var estado: EstadoPanel? = null
     private var capa: View? = null
+
+    // Con reloj de cuadros, para animar el panel fuera de una pantalla.
+    private val alcance = CoroutineScope(AndroidUiDispatcher.Main + SupervisorJob())
 
     private val alCambiarAjustes = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> ponerFranja() }
 
@@ -117,6 +127,8 @@ class ServicioPanel : AccessibilityService() {
         quitar(franja); franja = null
         quitar(panel); panel = null
         quitar(capa); capa = null
+        estado = null
+        alcance.coroutineContext.cancelChildren()
         Atenuador.prendido = false
         dueno.destruir()
         activo = null
@@ -153,15 +165,43 @@ class ServicioPanel : AccessibilityService() {
         if (!ajustes.enTodoElTelefono) return
         val anchoPantalla = resources.displayMetrics.widthPixels
         val lado = ajustes.lado
-        val umbral = 40 * resources.displayMetrics.density
+        val toque = ViewConfiguration.get(this).scaledTouchSlop
         val vista = View(this)
         var inicioY = 0f
+        var ultimoY = 0f
+        var siguiendo = false
+        var velocidad: VelocityTracker? = null
+        // El panel aparece apenas el dedo baja un poco y después lo sigue hasta soltar.
+        // La franja recibe todo el gesto aunque el dedo ya esté sobre el panel.
         vista.setOnTouchListener { _, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> inicioY = e.rawY
-                MotionEvent.ACTION_MOVE -> if (e.rawY - inicioY > umbral) {
-                    inicioY = Float.MAX_VALUE
-                    abrirPanel()
+                MotionEvent.ACTION_DOWN -> {
+                    inicioY = e.rawY
+                    siguiendo = false
+                    velocidad?.recycle()
+                    velocidad = VelocityTracker.obtain().apply { addMovement(e) }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    velocidad?.addMovement(e)
+                    if (!siguiendo && e.rawY - inicioY > toque) {
+                        siguiendo = true
+                        ultimoY = e.rawY
+                        abrirPanel(conElDedo = true)
+                    }
+                    if (siguiendo) {
+                        estado?.arrastrar(e.rawY - ultimoY)
+                        ultimoY = e.rawY
+                    }
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (siguiendo) {
+                        val v = velocidad?.takeIf { e.actionMasked == MotionEvent.ACTION_UP }
+                            ?.apply { computeCurrentVelocity(1000) }?.yVelocity ?: 0f
+                        estado?.soltar(v)
+                    }
+                    siguiendo = false
+                    velocidad?.recycle()
+                    velocidad = null
                 }
             }
             true
@@ -176,14 +216,24 @@ class ServicioPanel : AccessibilityService() {
         runCatching { ventanas.addView(vista, parametros) }.onSuccess { franja = vista }
     }
 
-    /** Abre el panel sobre la app que esté a la vista. */
-    fun abrirPanel() {
-        if (panel != null) return
+    /**
+     * Abre el panel sobre la app que esté a la vista. Con [conElDedo] queda
+     * cerrado y lo baja el arrastre de la franja; si no, baja solo.
+     */
+    fun abrirPanel(conElDedo: Boolean = false) {
+        if (panel != null) {
+            if (!conElDedo) estado?.abrir()
+            return
+        }
         val tema = Temas.cargar(this)
+        lateinit var nuevo: EstadoPanel
+        // Solo quita su propia ventana (si entretanto se abrió otra, la deja).
+        nuevo = EstadoPanel(alcance, altoInicial = resources.displayMetrics.heightPixels * 0.6f, alCerrarse = { if (estado === nuevo) cerrarPanel() })
+        estado = nuevo
         val contenedor = object : FrameLayout(this) {
             override fun dispatchKeyEvent(evento: KeyEvent): Boolean {
                 if (evento.keyCode == KeyEvent.KEYCODE_BACK) {
-                    if (evento.action == KeyEvent.ACTION_UP) cerrarPanel()
+                    if (evento.action == KeyEvent.ACTION_UP) nuevo.cerrar()
                     return true
                 }
                 return super.dispatchKeyEvent(evento)
@@ -192,7 +242,7 @@ class ServicioPanel : AccessibilityService() {
         contenedor.setViewTreeLifecycleOwner(dueno)
         contenedor.setViewTreeSavedStateRegistryOwner(dueno)
         contenedor.addView(ComposeView(this).apply {
-            setContent { TemaDeCamstyling { PanelRapido(enSistema = true, alCerrar = { cerrarPanel() }) } }
+            setContent { TemaDeCamstyling { PanelRapido(nuevo, enSistema = true, alCerrar = { nuevo.cerrar() }) } }
         })
         val parametros = base(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, 0).apply {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
@@ -202,12 +252,19 @@ class ServicioPanel : AccessibilityService() {
                 blurBehindRadius = radio
             }
         }
-        runCatching { ventanas.addView(contenedor, parametros) }.onSuccess { panel = contenedor }
+        runCatching { ventanas.addView(contenedor, parametros) }
+            .onSuccess {
+                panel = contenedor
+                if (!conElDedo) nuevo.abrir()
+            }
+            .onFailure { estado = null }
     }
 
+    /** Quita el panel al instante (sin animación). */
     fun cerrarPanel() {
         quitar(panel)
         panel = null
+        estado = null
     }
 
     internal fun atenuar(prender: Boolean) {
