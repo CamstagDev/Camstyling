@@ -46,7 +46,13 @@
     "estiloBateria": "barra",
     "nombresInterruptores": true,
     "imagenFondo": null,
-    "desenfoque": 0
+    "desenfoque": 0,
+    "mini": {
+      "activo": true,
+      "interruptores": ["wifi", "bluetooth", "linterna", "nomolestar", "sonido", "rotacion"],
+      "brillo": true,
+      "notificaciones": 3
+    }
   },
   "inicio": {
     "tamanoReloj": 64,

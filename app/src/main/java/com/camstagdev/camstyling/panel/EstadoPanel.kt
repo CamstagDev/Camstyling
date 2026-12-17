@@ -10,12 +10,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
- * Cuánto está abierto el panel, de 0 (cerrado) a 1 (abierto), para que siga
- * el dedo como la cortina de Android: mientras se arrastra baja o sube con
- * el dedo, y al soltar termina de abrirse o de cerrarse según dónde quedó y
- * qué tan rápido iba.
+ * Cuánto está abierto el panel, de 0 (cerrado) a 1 (abierto del todo), para
+ * que siga el dedo como la cortina de Android: mientras se arrastra baja o
+ * sube con el dedo, y al soltar se queda en la parada más cercana según dónde
+ * quedó y qué tan rápido iba.
+ *
+ * Como en Android, hay una parada intermedia: el panel mini ([mini]), con
+ * unos pocos botones. Un deslizamiento corto lo deja ahí; seguir bajando (o
+ * deslizar otra vez) lo abre completo.
  *
  * [avance] se lee solo al dibujar (graphicsLayer, drawBehind), así que
  * arrastrar no vuelve a armar la pantalla en cada cuadro.
@@ -35,12 +40,34 @@ class EstadoPanel(
     /** Lo que recorre el panel al abrirse, en px: de arriba de la pantalla hasta su borde de abajo. */
     var alto by mutableFloatStateOf(altoInicial.coerceAtLeast(1f))
 
+    /**
+     * Dónde queda el panel mini, en fracción de [alto]. 1 = sin parada mini
+     * (el tema o los ajustes la apagaron, o todavía no se midió).
+     */
+    var mini by mutableFloatStateOf(1f)
+        private set
+
+    /** De 0 (en el mini o más arriba) a 1 (completo): cuánto pasó del mini al panel completo. */
+    val expansion: Float
+        get() = if (mini >= 1f) 1f else ((avance.value - mini) / (1f - mini)).coerceIn(0f, 1f)
+
     /** Si hay que dibujarlo (abierto, abriéndose, cerrándose o arrastrándose). */
     var visible by mutableStateOf(false)
         private set
 
     private var arrastrando = false
     private var objetivo = 0f
+
+    /**
+     * Lo que mide el panel ya dibujado, en px: [arriba] es dónde empieza su
+     * tarjeta, [completa] y [enMini] cuánto mide abierto del todo y en el mini
+     * (0 = sin mini).
+     */
+    fun medir(arriba: Float, completa: Float, enMini: Float) {
+        if (completa <= 0f) return
+        alto = arriba + completa
+        mini = if (enMini > 0f && enMini < completa - 1f) (arriba + enMini) / alto else 1f
+    }
 
     /** El dedo se movió [dy] px (positivo = hacia abajo). */
     fun arrastrar(dy: Float) {
@@ -58,18 +85,28 @@ class EstadoPanel(
     fun soltar(velocidad: Float) {
         if (!arrastrando) return
         val v = velocidad / alto
-        val abrir = when {
-            v > RAPIDO -> true
-            v < -RAPIDO -> false
-            else -> objetivo > 0.5f
+        val paradas = if (mini < 1f) listOf(0f, mini, 1f) else listOf(0f, 1f)
+        // Rápido hacia un lado: la siguiente parada en esa dirección, aunque no haya pasado la mitad.
+        val posibles = when {
+            v > RAPIDO -> paradas.filter { it > objetivo }.ifEmpty { listOf(1f) }
+            v < -RAPIDO -> paradas.filter { it < objetivo }.ifEmpty { listOf(0f) }
+            else -> paradas
         }
-        if (abrir) abrir(v) else cerrar(v)
+        val adonde = objetivo + v * PROYECCION
+        val destino = posibles.minBy { abs(it - adonde) }
+        if (destino <= 0f) cerrar(v) else ir(destino, v)
     }
 
-    fun abrir(velocidad: Float = 0f) {
+    /** Abre el panel completo. */
+    fun abrir(velocidad: Float = 0f) = ir(1f, velocidad)
+
+    /** Lo deja en el mini (o completo si no hay mini). */
+    fun abrirMini(velocidad: Float = 0f) = ir(mini, velocidad)
+
+    private fun ir(destino: Float, velocidad: Float) {
         arrastrando = false
         visible = true
-        alcance.launch { avance.animateTo(1f, RESORTE, initialVelocity = velocidad) }
+        alcance.launch { avance.animateTo(destino, RESORTE, initialVelocity = velocidad) }
     }
 
     fun cerrar(velocidad: Float = 0f) {
@@ -93,6 +130,9 @@ class EstadoPanel(
     private companion object {
         /** Más de esta velocidad (altos del panel por segundo) decide aunque no haya pasado la mitad. */
         const val RAPIDO = 0.8f
+
+        /** Para elegir la parada: dónde quedaría si siguiera a esa velocidad este tiempo (s). */
+        const val PROYECCION = 0.15f
         val RESORTE = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
     }
 }
