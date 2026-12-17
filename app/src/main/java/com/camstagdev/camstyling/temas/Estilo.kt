@@ -89,9 +89,25 @@ private fun tipografia(tema: Tema): Typography {
     )
 }
 
-/** Una imagen del tema (o null si no hay o no se puede leer). */
-fun imagenDelTema(tema: Tema, ruta: String?): ImageBitmap? =
-    tema.archivo(ruta)?.let { runCatching { BitmapFactory.decodeFile(it.path)?.asImageBitmap() }.getOrNull() }
+/**
+ * Una imagen del tema (o null si no hay o no se puede leer). Se lee achicada
+ * para que su lado más largo no pase de [maximo] px: una imagen enorme no
+ * gasta memoria de más.
+ */
+fun imagenDelTema(tema: Tema, ruta: String?, maximo: Int = 2048): ImageBitmap? = tema.archivo(ruta)?.let { f ->
+    runCatching {
+        val medidas = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, medidas)
+        var muestra = 1
+        while (maxOf(medidas.outWidth, medidas.outHeight) / (muestra * 2) >= maximo) muestra *= 2
+        BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = muestra })?.asImageBitmap()
+    }.getOrNull()
+}
+
+/** Una imagen del tema que se lee una sola vez por tema y ruta. */
+@Composable
+fun rememberImagenDelTema(tema: Tema, ruta: String?, maximo: Int = 2048): ImageBitmap? =
+    remember(tema.id, tema.carpeta, ruta, maximo) { imagenDelTema(tema, ruta, maximo) }
 
 /** La forma con que se recortan los íconos de las apps, o null para dejarlos como vienen. */
 fun formaDeIcono(forma: String?): Shape? = when (forma?.lowercase()) {

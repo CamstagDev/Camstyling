@@ -134,7 +134,9 @@ fun PanelRapido(estado: EstadoPanel, enSistema: Boolean, alCerrar: () -> Unit) {
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            tema.panel.piezas.forEach { id -> Piezas.todas[id]?.invoke(contexto) }
+                            // Si el tema trae adorno y no dice dónde, va arriba de todo.
+                            val piezas = if (tema.panel.adorno != null && "adorno" !in tema.panel.piezas) listOf("adorno") + tema.panel.piezas else tema.panel.piezas
+                            piezas.forEach { id -> Piezas.todas[id]?.invoke(contexto) }
                         }
                     },
                     mini = if (conMini && miniALaVista) {

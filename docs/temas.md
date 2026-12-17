@@ -105,6 +105,9 @@ del lado (0 = cuadrado, 50 = círculo; por defecto 33).
 | `imagenFondo` | Imagen de fondo del panel, por ejemplo `"imagenes/panel.jpg"`, o `null` |
 | `desenfoque` | Desenfoca lo que queda detrás del panel (dp, `0` a `80`). Android 12 o más, solo sobre otras apps |
 | `mini` | El panel mini, la parada a media pantalla (ver abajo). `false` lo apaga |
+| `adorno` | Una imagen de adorno arriba del panel, de todo el ancho, por ejemplo `"imagenes/adorno.png"` (mejor con fondo transparente). Si `piezas` no dice dónde (`"adorno"`), va arriba de todo |
+| `altoAdorno` | Alto del adorno en dp (`24` a `240`, por defecto `72`) |
+| `iconosInterruptores` | Imágenes propias para los botones, por id: `{"wifi": "imagenes/wifi.png", "linterna": "imagenes/linterna.png"}`. Mejor cuadradas, con fondo transparente. Los que no estén usan su ícono normal |
 
 **Panel mini** (`mini`): como en Android, deslizar un poco desde arriba deja
 el panel a media pantalla con lo más usado; seguir bajando (o deslizar otra
@@ -134,6 +137,7 @@ Quien use el tema puede apagar el mini o elegir otros botones en
 
 | Id | Qué muestra |
 |---|---|
+| `adorno` | La imagen de `adorno` |
 | `encabezado` | Hora y fecha, botones a Camstyling y a Ajustes |
 | `brillo` | Barra de brillo y brillo automático |
 | `interruptores` | La cuadrícula de botones |
@@ -168,6 +172,15 @@ Mantener presionado un botón abre su ajuste del sistema. `atenuar`,
 - `tamanoReloj`: tamaño de la hora (24 a 120).
 - `sombraTexto`: `true` o `false`, sombra bajo la hora y los nombres (ayuda
   con fondos claros).
+- `calcomania`: una imagen junto al reloj, por ejemplo
+  `"imagenes/calcomania.png"` (mejor con fondo transparente), o `null`.
+- `tamanoCalcomania`: su lado más largo en dp (32 a 240, por defecto 96).
+- `ladoCalcomania`: `"arriba"`, `"abajo"`, `"izquierda"` o `"derecha"` del reloj.
+- `fondoDock`: imagen de fondo del dock (encima del color `dock`; se ve si
+  el fondo del dock está prendido en los ajustes del inicio).
+- `fondoCajon`: imagen de fondo del cajón de apps (encima del color `cajon`).
+- `fondoPantalla`: un fondo de pantalla que trae el tema. No se pone solo:
+  en **Temas** sale el botón **Poner su fondo de pantalla** (inicio y bloqueo).
 
 ### iconos
 
@@ -176,6 +189,25 @@ Mantener presionado un botón abre su ajuste del sistema. `atenuar`,
   Quien use el tema puede elegir otro en **Temas > Íconos**.
 - `forma`: recorta todos los íconos: `"circulo"`, `"cuadrado"`,
   `"redondeado"`, `"gota"`, o `null` para dejarlos como vienen.
+- `fondoCarpeta`: imagen de fondo del ícono de las carpetas, detrás de las
+  apps chiquitas (encima del color `carpeta`). Una carpeta con ícono propio
+  usa el suyo.
+
+### Tamaños recomendados de las imágenes
+
+| Imagen | Forma | Tamaño |
+|---|---|---|
+| `fondoPantalla` | vertical 9:16 | 1080 × 1920 o más |
+| `panel.imagenFondo` | vertical 3:4 | 1080 × 1440 |
+| `fondoCajon` | vertical 9:16 | 1080 × 1920 |
+| `fondoDock` | franja 4:1 | 1200 × 300 |
+| `adorno` | franja 4:1, fondo transparente | 1200 × 300 |
+| `calcomania` | cuadrada, fondo transparente | 512 × 512 |
+| `iconosInterruptores` | cuadrada, fondo transparente | 256 × 256 |
+| `fondoCarpeta` | cuadrada | 256 × 256 |
+
+PNG para lo que lleva transparencia; JPG o WebP para fondos (pesan menos).
+Las imágenes muy grandes se leen achicadas.
 
 ## Ejemplo: tema claro con panel de 3 columnas
 

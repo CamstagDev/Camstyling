@@ -9,6 +9,16 @@ la versión nueva.
 - Panel: la zona del gesto fuera del inicio viene por defecto en **todo el
   ancho** (antes, mitad izquierda). Quien la tenía en mitad izquierda pasa a
   todo el ancho una vez; se puede volver a elegir en Temas.
+- Temas: **más imágenes propias**. Un tema ahora puede traer:
+  - una calcomanía junto al reloj (arriba, abajo o a un lado),
+  - el fondo del dock, el fondo del cajón y el fondo de las carpetas,
+  - un adorno arriba del panel,
+  - un ícono propio para cada botón del panel,
+  - un fondo de pantalla, que se pone con el botón "Poner su fondo de
+    pantalla" en Temas.
+
+  Las imágenes grandes se leen achicadas para no gastar memoria. Está todo
+  en docs/temas.md, con los tamaños recomendados.
 - Panel: **panel mini**, como en Android. Deslizar un poco desde arriba lo
   deja a media pantalla con una fila de hasta 6 botones, el brillo y las
   últimas notificaciones; seguir bajando (o deslizar otra vez) lo abre
