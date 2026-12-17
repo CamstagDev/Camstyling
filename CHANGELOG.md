@@ -6,6 +6,8 @@ la versión nueva.
 
 ## Sin publicar
 
+- Inicio: las apps y el dock ya no quedan en blanco al abrirlo en frío (si
+  se dibujaba antes de cargar la lista de apps, no volvía a dibujarse).
 - Panel: **sigue el dedo** al bajarlo, como la cortina de Android, en el
   inicio y sobre otras apps. Al soltar termina de abrirse o de cerrarse
   según cuánto bajó y qué tan rápido. Se cierra igual, arrastrándolo hacia
