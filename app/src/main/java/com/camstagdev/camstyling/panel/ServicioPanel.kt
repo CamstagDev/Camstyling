@@ -53,9 +53,23 @@ class AjustesDelPanel(contexto: Context) {
         get() = prefs.getBoolean("todo", true)
         set(v) = prefs.edit { putBoolean("todo", v) }
 
+    /**
+     * Por defecto, todo el ancho. Antes era la mitad izquierda: quien la tenía guardada sin haberla
+     * elegido después del cambio ("lado2" sin marcar) pasa una sola vez a todo el ancho.
+     */
     var lado: LadoDelPanel
-        get() = runCatching { LadoDelPanel.valueOf(prefs.getString("lado", null)!!) }.getOrDefault(LadoDelPanel.IZQUIERDA)
-        set(v) = prefs.edit { putString("lado", v.name) }
+        get() {
+            val guardado = prefs.getString("lado", null)
+            if (!prefs.getBoolean("lado2", false)) {
+                prefs.edit {
+                    putBoolean("lado2", true)
+                    if (guardado == LadoDelPanel.IZQUIERDA.name) putString("lado", LadoDelPanel.TODO.name)
+                }
+                if (guardado == LadoDelPanel.IZQUIERDA.name) return LadoDelPanel.TODO
+            }
+            return runCatching { LadoDelPanel.valueOf(guardado!!) }.getOrDefault(LadoDelPanel.TODO)
+        }
+        set(v) = prefs.edit { putString("lado", v.name); putBoolean("lado2", true) }
 
     /** Qué tan oscuro deja la pantalla "Atenuar más" (de 20 a 80 %). */
     var atenuacion: Int

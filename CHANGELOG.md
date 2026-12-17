@@ -6,6 +6,9 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: la zona del gesto fuera del inicio viene por defecto en **todo el
+  ancho** (antes, mitad izquierda). Quien la tenía en mitad izquierda pasa a
+  todo el ancho una vez; se puede volver a elegir en Temas.
 - Temas: **más imágenes propias**. Un tema ahora puede traer:
   - una calcomanía junto al reloj (arriba, abajo o a un lado),
   - el fondo del dock, el fondo del cajón y el fondo de las carpetas,
