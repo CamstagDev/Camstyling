@@ -6,6 +6,11 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: **sigue el dedo** al bajarlo, como la cortina de Android, en el
+  inicio y sobre otras apps. Al soltar termina de abrirse o de cerrarse
+  según cuánto bajó y qué tan rápido. Se cierra igual, arrastrándolo hacia
+  arriba desde la manija, desde lo oscuro de abajo o desde el contenido
+  cuando ya no se desplaza más. Antes bajaba entero de golpe.
 - Arreglos de la prueba en el teléfono:
   - "Usar como inicio" ya abre el diálogo de Android (se cerraba al
     instante). Si Android no lo muestra, abre Ajustes > App de inicio.

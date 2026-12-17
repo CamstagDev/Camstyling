@@ -72,6 +72,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.camstagdev.camstyling.panel.ServicioPanel
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import com.camstagdev.camstyling.panel.EstadoPanel
 import com.camstagdev.camstyling.panel.PanelRapido
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.temas.Temas
@@ -112,7 +116,8 @@ fun PantallaLanzador(lanzador: Lanzador) {
     var carpeta by remember { mutableStateOf<String?>(null) }
     var eligiendoWidget by remember { mutableStateOf(false) }
     var ajustes by remember { mutableStateOf(false) }
-    var panel by remember { mutableStateOf(false) }
+    val altoPantalla = with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val panel = remember { EstadoPanel(alcance, altoInicial = altoPantalla * 0.6f) }
     var buscar by remember { mutableStateOf(false) }
     val umbral = with(LocalDensity.current) { 80.dp.toPx() }
     val arrastre = remember { Arrastre() }
@@ -158,16 +163,21 @@ fun PantallaLanzador(lanzador: Lanzador) {
     // El paquete de íconos del tema (o el elegido aparte en Temas).
     LaunchedEffect(Temas.paqueteEnUso) { catalogo.usarPaquete(Temas.paqueteEnUso) }
     LaunchedEffect(lanzador.vueltasAlInicio) {
-        cajon = false; menu = null; carpeta = null; eligiendoWidget = false; ajustes = false; panel = false
+        cajon = false; menu = null; carpeta = null; eligiendoWidget = false; ajustes = false; panel.cerrarYa()
         if (paginas.pageCount > 0) paginas.animateScrollToPage(0)
     }
+
+    // Lo que lee el gesto de deslizar sin reiniciarlo.
+    val ocupado by rememberUpdatedState(cajon || ajustes)
+    val gestoAbajo by rememberUpdatedState(escritorio.gestoAbajo)
+    val gestoArriba by rememberUpdatedState(escritorio.gestoArriba)
 
     // El inicio nunca se cierra con "atrás".
     BackHandler {}
 
     fun hacer(accion: Accion) {
         when (accion) {
-            Accion.PANEL -> panel = true
+            Accion.PANEL -> panel.abrir()
             Accion.CAJON -> { buscar = escritorio.tecladoCajon; cajon = true }
             Accion.BUSCAR -> { buscar = true; cajon = true }
             Accion.NOTIFICACIONES -> SistemaDeInicio.bajarNotificaciones(lanzador)
@@ -178,6 +188,7 @@ fun PantallaLanzador(lanzador: Lanzador) {
             Accion.NADA -> Unit
         }
     }
+    val hacerAhora by rememberUpdatedState<(Accion) -> Unit> { hacer(it) }
 
     Box(
         Modifier
@@ -188,17 +199,33 @@ fun PantallaLanzador(lanzador: Lanzador) {
                 val (destino, modo) = arrastre.destino(punto, paginas.currentPage) ?: return@seguirArrastre
                 lanzador.cambiar(lanzador.escritorio.soltar(o, destino, modo, paginas.currentPage))
             }
-            .pointerInput(escritorio.gestoAbajo, escritorio.gestoArriba, escritorio.tecladoCajon, cajon, panel, ajustes) {
+            // Sin claves que cambien a mitad del gesto: si se reiniciara, el panel dejaría de seguir el dedo.
+            .pointerInput(panel) {
                 var recorrido = 0f
+                var siguiendo = false
+                val velocidad = VelocityTracker()
                 detectVerticalDragGestures(
-                    onDragStart = { recorrido = 0f },
-                    onVerticalDrag = { _, paso -> recorrido += paso },
+                    onDragStart = { recorrido = 0f; siguiendo = false; velocidad.resetTracking() },
+                    onVerticalDrag = { cambio, paso ->
+                        velocidad.addPosition(cambio.uptimeMillis, cambio.position)
+                        recorrido += paso
+                        // Hacia abajo, si el gesto es "Panel", el panel baja con el dedo.
+                        if (!siguiendo && recorrido > 0f && !ocupado && !panel.visible && gestoAbajo == Accion.PANEL) siguiendo = true
+                        if (siguiendo) panel.arrastrar(paso)
+                    },
                     onDragEnd = {
-                        // Con el cajón, el panel o los ajustes abiertos, los gestos del inicio no hacen nada.
-                        if (!cajon && !panel && !ajustes) {
-                            if (recorrido < -umbral) hacer(escritorio.gestoArriba)
-                            else if (recorrido > umbral) hacer(escritorio.gestoAbajo)
+                        if (siguiendo) {
+                            panel.soltar(velocidad.calculateVelocity().y)
+                        } else if (!ocupado && !panel.visible) {
+                            // Con el cajón, el panel o los ajustes abiertos, los gestos del inicio no hacen nada.
+                            if (recorrido < -umbral) hacerAhora(gestoArriba)
+                            else if (recorrido > umbral) hacerAhora(gestoAbajo)
                         }
+                        siguiendo = false
+                    },
+                    onDragCancel = {
+                        if (siguiendo) panel.soltar(0f)
+                        siguiendo = false
                     },
                 )
             },
@@ -250,9 +277,9 @@ fun PantallaLanzador(lanzador: Lanzador) {
             BackHandler { cajon = false }
             Cajon(lanzador, conTeclado = buscar, alCerrar = { cajon = false }, alMantener = { menu = it }, alAbrirCarpeta = { carpeta = it })
         }
-        AnimatedVisibility(panel, enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
-            BackHandler { panel = false }
-            PanelRapido(enSistema = false, alCerrar = { panel = false })
+        if (panel.visible) {
+            BackHandler { panel.cerrar() }
+            PanelRapido(panel, enSistema = false, alCerrar = { panel.cerrar() })
         }
     }
 
