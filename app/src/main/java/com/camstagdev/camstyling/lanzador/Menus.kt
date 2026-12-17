@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -289,16 +290,20 @@ fun DialogoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alCerrar: () -
         title = { OutlinedTextField(nombre, { nombre = it }, singleLine = true, label = { Text("Nombre") }) },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                FlowRow(maxItemsInEachRow = 4) {
-                    apps.forEach { app ->
-                        Box(Modifier.fillMaxWidth(0.25f)) {
-                            IconoApp(
-                                app, e.copy(tamanoIcono = 48, nombresInicio = true),
-                                alTocar = { guardarNombre(); lanzador.abrir(app); alCerrar() },
-                                alMantener = { guardarNombre(); alMantener(Objetivo.EnCarpeta(carpeta.id, app.clave)) },
-                                colorTexto = MaterialTheme.colorScheme.onSurface,
-                            )
+                // Filas de 4 celdas iguales: cada ícono queda centrado en la suya.
+                apps.chunked(4).forEach { fila ->
+                    Row(Modifier.fillMaxWidth()) {
+                        fila.forEach { app ->
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                                IconoApp(
+                                    app, e.copy(tamanoIcono = 48, nombresInicio = true),
+                                    alTocar = { guardarNombre(); lanzador.abrir(app); alCerrar() },
+                                    alMantener = { guardarNombre(); alMantener(Objetivo.EnCarpeta(carpeta.id, app.clave)) },
+                                    colorTexto = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
+                        repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
                 if (!e.bloqueado || e.esDelCajon(carpeta.id)) {

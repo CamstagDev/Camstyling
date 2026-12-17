@@ -80,9 +80,10 @@ fun AjustesDelInicio(lanzador: Lanzador, paginaActual: Int, alCerrar: () -> Unit
             }
             if (!esInicio) {
                 item {
+                    val pedirSerInicio = rememberPedirSerInicio()
                     Tarjeta {
                         Explicacion("Camstyling todavía no es tu app de inicio: el botón de inicio abre la de antes.")
-                        FilledTonalButton(onClick = { lanzador.startActivity(SistemaDeInicio.pedirSerInicio(lanzador)) }) { Text("Usar como inicio") }
+                        FilledTonalButton(onClick = pedirSerInicio) { Text("Usar como inicio") }
                     }
                 }
             }

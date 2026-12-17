@@ -96,35 +96,17 @@ object Temas {
     fun importar(contexto: Context, zip: Uri): Tema {
         val temporal = File(contexto.cacheDir, "tema-importando").apply { deleteRecursively(); mkdirs() }
         try {
-            var total = 0L
-            contexto.contentResolver.openInputStream(zip).use { entrada ->
-                ZipInputStream(entrada ?: error("No se pudo abrir el archivo")).use { z ->
-                    while (true) {
-                        val e = z.nextEntry ?: break
-                        val destino = File(temporal, e.name).canonicalFile
-                        // Nada fuera de la carpeta del tema.
-                        require(destino.path.startsWith(temporal.canonicalPath + File.separator)) { "El zip tiene rutas no válidas" }
-                        if (e.isDirectory) {
-                            destino.mkdirs()
-                        } else {
-                            destino.parentFile?.mkdirs()
-                            destino.outputStream().use { salida ->
-                                val buffer = ByteArray(16 * 1024)
-                                while (true) {
-                                    val n = z.read(buffer)
-                                    if (n < 0) break
-                                    total += n
-                                    require(total <= MAXIMO_ZIP) { "El tema pesa más de 20 MB" }
-                                    salida.write(buffer, 0, n)
-                                }
-                            }
-                        }
-                    }
-                }
+            // Los zip del Explorador de Windows guardan los nombres con tildes en otro código (CP437), no en UTF-8.
+            try {
+                extraer(contexto, zip, temporal, Charsets.UTF_8)
+            } catch (_: IllegalArgumentException) {
+                temporal.deleteRecursively(); temporal.mkdirs()
+                extraer(contexto, zip, temporal, runCatching { charset("IBM437") }.getOrDefault(Charsets.ISO_8859_1))
             }
-            // tema.json en la raíz o dentro de una única carpeta.
+            // tema.json en la raíz o dentro de una carpeta (aunque haya otros archivos sueltos, como desktop.ini).
             val raiz = if (File(temporal, "tema.json").isFile) temporal
-            else temporal.listFiles().orEmpty().singleOrNull { it.isDirectory && File(it, "tema.json").isFile }
+            else temporal.listFiles().orEmpty().filter { it.isDirectory && File(it, "tema.json").isFile }.singleOrNull()
+                ?: temporal.walkTopDown().maxDepth(3).firstOrNull { it.isFile && it.name == "tema.json" }?.parentFile
                 ?: error("No hay tema.json en el zip")
             val tema = Tema.deJson(File(raiz, "tema.json").readText(), raiz)
             require(tema.id != PREDETERMINADO) { "Ese id es del tema de la app: usa otro en tema.json" }
@@ -137,6 +119,40 @@ object Temas {
             return leido
         } finally {
             temporal.deleteRecursively()
+        }
+    }
+
+    /** Saca los archivos del zip a [temporal], sin dejar que nada quede fuera de esa carpeta. */
+    private fun extraer(contexto: Context, zip: Uri, temporal: File, nombres: java.nio.charset.Charset) {
+        var total = 0L
+        contexto.contentResolver.openInputStream(zip).use { entrada ->
+            ZipInputStream(entrada ?: error("No se pudo abrir el archivo"), nombres).use { z ->
+                while (true) {
+                    val e = z.nextEntry ?: break
+                    // Algunos compresores de Windows separan las carpetas con "\\".
+                    val nombre = e.name.replace('\\', '/')
+                    // Lo que agrega macOS no es parte del tema.
+                    if (nombre.startsWith("__MACOSX/") || nombre.substringAfterLast('/').startsWith("._")) continue
+                    val destino = File(temporal, nombre).canonicalFile
+                    // Nada fuera de la carpeta del tema. (El "MALFORMED" de nombres raros es IllegalArgumentException, no esto.)
+                    if (!destino.path.startsWith(temporal.canonicalPath + File.separator)) throw SecurityException("El zip tiene rutas no válidas")
+                    if (e.isDirectory || nombre.endsWith("/")) {
+                        destino.mkdirs()
+                    } else {
+                        destino.parentFile?.mkdirs()
+                        destino.outputStream().use { salida ->
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                val n = z.read(buffer)
+                                if (n < 0) break
+                                total += n
+                                if (total > MAXIMO_ZIP) throw IllegalStateException("El tema pesa más de 20 MB")
+                                salida.write(buffer, 0, n)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

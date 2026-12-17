@@ -45,6 +45,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.camstagdev.camstyling.lanzador.SistemaDeInicio
+import com.camstagdev.camstyling.lanzador.rememberPedirSerInicio
 import com.camstagdev.camstyling.panel.ServicioPanel
 import com.camstagdev.camstyling.sistema.Permisos
 
@@ -68,6 +69,8 @@ private class Paso(
     /** Abre Ajustes; los permisos con diálogo usan [permiso]. */
     val abrir: ((Context) -> Unit)? = null,
     val permiso: String? = null,
+    /** El paso de "usar como inicio" (necesita su propio pedido con resultado). */
+    val esInicio: Boolean = false,
 )
 
 private val PASOS: List<Paso> = buildList {
@@ -75,7 +78,7 @@ private val PASOS: List<Paso> = buildList {
         "Usar Camstyling como inicio",
         "Páginas, dock, cajón con buscador, carpetas, widgets y el panel propio. Puedes volver al inicio de antes cuando quieras.",
         { SistemaDeInicio.esInicio(it) }, "Usar como inicio",
-        abrir = { it.startActivity(SistemaDeInicio.pedirSerInicio(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+        esInicio = true,
     ))
     add(Paso(
         "Acceso a notificaciones",
@@ -124,6 +127,7 @@ fun PantallaBienvenida(vecesAlFrente: Int, alTerminar: () -> Unit) {
     var numero by rememberSaveable { mutableIntStateOf(-1) }
     var pedidos by remember { mutableIntStateOf(0) }
     val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { pedidos++ }
+    val pedirSerInicio = rememberPedirSerInicio()
 
     fun terminar() {
         Bienvenida.marcarVista(contexto)
@@ -178,6 +182,7 @@ fun PantallaBienvenida(vecesAlFrente: Int, alTerminar: () -> Unit) {
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilledTonalButton(onClick = {
+                                if (paso.esInicio) pedirSerInicio()
                                 paso.permiso?.let { pedir.launch(it) }
                                 paso.abrir?.let { a -> runCatching { a(contexto) } }
                             }) { Text(paso.boton) }
