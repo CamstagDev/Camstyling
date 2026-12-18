@@ -81,6 +81,16 @@ class AjustesDelPanel(contexto: Context) {
         get() = prefs.getBoolean("dos_pasos", true)
         set(v) = prefs.edit { putBoolean("dos_pasos", v) }
 
+    /** El orden de los botones del panel completo que eligió la persona, o null para usar el del tema. */
+    var ordenInterruptores: List<String>?
+        get() = prefs.getString("orden_interruptores", null)?.split(',')?.filter { it.isNotBlank() }
+        set(v) = prefs.edit { if (v == null) remove("orden_interruptores") else putString("orden_interruptores", v.joinToString(",")) }
+
+    /** Los botones que la persona escondió del panel completo. */
+    var interruptoresOcultos: Set<String>
+        get() = prefs.getString("interruptores_ocultos", null)?.split(',')?.filter { it.isNotBlank() }?.toSet().orEmpty()
+        set(v) = prefs.edit { putString("interruptores_ocultos", v.joinToString(",")) }
+
     /** Los botones del panel mini que eligió la persona, o null para usar los del tema. */
     var interruptoresMini: List<String>?
         get() = prefs.getString("interruptores_mini", null)?.split(',')?.filter { it.isNotBlank() }

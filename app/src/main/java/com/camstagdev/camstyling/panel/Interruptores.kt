@@ -10,11 +10,15 @@ import android.hardware.camera2.CameraManager
 import android.location.LocationManager
 import android.media.AudioManager
 import android.net.wifi.WifiManager
+import android.nfc.NfcAdapter
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.AirplanemodeActive
+import androidx.compose.material.icons.outlined.BatterySaver
+import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.BrightnessLow
 import androidx.compose.material.icons.outlined.DarkMode
@@ -23,6 +27,7 @@ import androidx.compose.material.icons.outlined.FlashlightOn
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.NetworkCell
+import androidx.compose.material.icons.outlined.Nfc
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.ScreenRotation
 import androidx.compose.material.icons.outlined.Schedule
@@ -30,6 +35,7 @@ import androidx.compose.material.icons.outlined.Screenshot
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.Wifi
+import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.camstagdev.camstyling.fondos.Rotacion
 import com.camstagdev.camstyling.perfiles.AtajosDePerfil
@@ -174,6 +180,35 @@ object Interruptores {
             ajuste = Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS),
         ),
         Interruptor(
+            "nfc", texto("NFC"), icono(Icons.Outlined.Nfc),
+            estado = { c -> runCatching { NfcAdapter.getDefaultAdapter(c)?.isEnabled }.getOrNull() },
+            // Una app no puede prender el NFC: se abre su ajuste.
+            tocar = { c -> abrir(c, Intent(Settings.ACTION_NFC_SETTINGS)) },
+            ajuste = Intent(Settings.ACTION_NFC_SETTINGS),
+        ),
+        Interruptor(
+            "ahorro", texto("Ahorro de batería"), icono(Icons.Outlined.BatterySaver),
+            estado = { c -> c.getSystemService(PowerManager::class.java).isPowerSaveMode },
+            tocar = { c -> abrir(c, Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) },
+            ajuste = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS),
+        ),
+        Interruptor(
+            "compartir", texto("Compartir internet"), icono(Icons.Outlined.WifiTethering),
+            estado = { null },
+            // El ajuste de zona Wi-Fi no tiene acción pública: se intenta el de Android y, si no, el de redes.
+            tocar = { c ->
+                val zona = Intent("android.settings.TETHER_SETTINGS")
+                if (zona.resolveActivity(c.packageManager) != null) abrir(c, zona) else abrir(c, Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            },
+            ajuste = Intent(Settings.ACTION_WIRELESS_SETTINGS),
+        ),
+        Interruptor(
+            "transmitir", texto("Transmitir"), icono(Icons.Outlined.Cast),
+            estado = { null },
+            tocar = { c -> abrir(c, Intent(Settings.ACTION_CAST_SETTINGS)) },
+            ajuste = Intent(Settings.ACTION_CAST_SETTINGS),
+        ),
+        Interruptor(
             "oscuro", texto("Tema oscuro"), icono(Icons.Outlined.DarkMode),
             estado = { c -> c.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES },
             tocar = { c -> abrir(c, Intent(Settings.ACTION_DISPLAY_SETTINGS)) },
@@ -219,4 +254,16 @@ object Interruptores {
             ajuste = null,
         ),
     ).associateBy { it.id }
+
+    /**
+     * Los botones del panel completo, en orden: primero los que ordenó la
+     * persona en Temas (o, si no tocó nada, los del tema), después todos los
+     * demás, para que ninguno quede fuera. Sin los que escondió.
+     */
+    fun delPanel(contexto: Context, delTema: List<String>): List<Interruptor> {
+        val ajustes = AjustesDelPanel(contexto)
+        val orden = (ajustes.ordenInterruptores ?: delTema) + todos.keys
+        val ocultos = ajustes.interruptoresOcultos
+        return orden.distinct().filter { it !in ocultos }.mapNotNull { todos[it] }
+    }
 }

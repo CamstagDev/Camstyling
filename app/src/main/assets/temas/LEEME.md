@@ -99,6 +99,7 @@ del lado (0 = cuadrado, 50 = círculo; por defecto 33).
 | `piezas` | Qué bloques lleva el panel, de arriba a abajo (lista de abajo) |
 | `interruptores` | Qué botones lleva la cuadrícula, en orden (lista de abajo) |
 | `columnas` | Botones por fila: de 2 a 6 |
+| `filas` | Filas de botones por página: de 1 a 6 (por defecto 2). Si hay más botones, van en otras páginas: se desliza a los lados y unos puntos dicen en cuál estás |
 | `nombresInterruptores` | `true` o `false`: nombre bajo cada botón |
 | `estiloBrillo` | `"grueso"` (barra alta que se llena), `"barra"` o `"minimo"`. También vale para el volumen |
 | `estiloBateria` | `"barra"`, `"anillo"` o `"texto"` |
@@ -159,13 +160,19 @@ Quien use el tema puede apagar el mini o elegir otros botones en
 | `nomolestar` | "No molestar" (con el acceso de Perfiles) |
 | `sonido` | Sonido, vibrar, silencio |
 | `rotacion` | Girar la pantalla sola |
-| `ubicacion`, `modoavion`, `oscuro` | Muestra el estado y abre su ajuste |
+| `ubicacion`, `modoavion`, `oscuro`, `nfc`, `ahorro` | Muestra el estado y abre su ajuste (`ahorro` = ahorro de batería) |
+| `compartir`, `transmitir` | Abre el ajuste de compartir internet (zona Wi-Fi) o el de transmitir a otra pantalla |
 | `atenuar` | **Atenuar más**: oscurece la pantalla por debajo del brillo mínimo |
 | `perfil` | Pasa al siguiente perfil de Camstyling |
 | `captura` | Captura de pantalla |
 | `bloquear` | Bloquea el teléfono |
 | `fondo` | Pone otra imagen de tu carpeta de fondos |
 | `notificaciones` | Baja la barra de notificaciones del sistema |
+
+Los botones que el tema no pone en `interruptores` van igual al final, en
+las últimas páginas: así ninguno queda fuera. Quien usa el tema los puede
+ordenar o esconder en **Temas > Botones del panel** (o con el lápiz debajo
+de los botones), y eso manda sobre el orden del tema.
 
 Mantener presionado un botón abre su ajuste del sistema. `atenuar`,
 `captura` y `bloquear` necesitan el servicio de accesibilidad de Camstyling.
