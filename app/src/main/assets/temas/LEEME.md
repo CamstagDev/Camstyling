@@ -119,6 +119,7 @@ mini o completo.
   "activo": true,
   "interruptores": ["wifi", "bluetooth", "linterna", "nomolestar", "sonido", "rotacion"],
   "brillo": true,
+  "enCurso": true,
   "notificaciones": 3
 }
 ```
@@ -128,6 +129,7 @@ mini o completo.
 | `activo` | `true` o `false`: si el panel para primero en el mini |
 | `interruptores` | Los botones de su fila, hasta 6 (mismos ids que los de abajo). Usan los colores `encendido`/`apagado` y la forma `interruptor` |
 | `brillo` | `true` o `false`: la barra de brillo debajo de los botones (con el `estiloBrillo` del panel) |
+| `enCurso` | `true` o `false`: lo que suena (con sus botones) y lo que está pasando en otras apps (un viaje, la navegación, una descarga) |
 | `notificaciones` | Cuántas de las últimas notificaciones muestra (`0` a `6`, `0` = ninguna) |
 
 Quien use el tema puede apagar el mini o elegir otros botones en
@@ -142,6 +144,7 @@ Quien use el tema puede apagar el mini o elegir otros botones en
 | `brillo` | Barra de brillo y brillo automático |
 | `interruptores` | La cuadrícula de botones |
 | `multimedia` | Lo que está sonando (cualquier app): portada, anterior, pausa, siguiente |
+| `encurso` | Lo que está pasando en otras apps (un viaje de Uber, la navegación, una descarga, un temporizador), con su progreso; tocar abre la app. Sin nada en curso no ocupa lugar |
 | `bateria` | Nivel, cómo carga, cuánto falta para llenarse, temperatura, aviso de límite |
 | `perfiles` | Los perfiles de Camstyling para elegir uno a mano |
 | `volumen` | Barras de volumen de música y de timbre |

@@ -39,7 +39,7 @@
     "escala": 1.0
   },
   "panel": {
-    "piezas": ["encabezado", "brillo", "interruptores", "multimedia", "bateria", "perfiles", "volumen", "notificaciones"],
+    "piezas": ["encabezado", "brillo", "interruptores", "multimedia", "encurso", "bateria", "perfiles", "volumen", "notificaciones"],
     "interruptores": ["wifi", "bluetooth", "datos", "linterna", "nomolestar", "sonido", "rotacion", "ubicacion", "modoavion", "atenuar", "perfil", "captura"],
     "columnas": 4,
     "estiloBrillo": "grueso",
@@ -51,6 +51,7 @@
       "activo": true,
       "interruptores": ["wifi", "bluetooth", "linterna", "nomolestar", "sonido", "rotacion"],
       "brillo": true,
+      "enCurso": true,
       "notificaciones": 3
     },
     "adorno": null,
