@@ -6,6 +6,18 @@ la versión nueva.
 
 ## Sin publicar
 
+- Inicio: **más gestos**, cada uno con la acción que elijas:
+  - nuevos: dos dedos hacia abajo y dos dedos hacia arriba,
+  - acciones nuevas: abrir una app que tú eliges, y prender o apagar la
+    linterna.
+
+  Están en los ajustes del inicio, en Gestos.
+- Inicio: las **acciones rápidas** de cada app (las de Android, como
+  "Nuevo mensaje" o "Selfie") salen arriba del menú al mantenerla
+  presionada, con su ícono. Primero van las fijas de la app y después las
+  que cambian, hasta 6.
+- Temas: **Exportar el actual (.zip)** guarda el tema en uso con sus
+  imágenes y letras, para importarlo en otro teléfono o compartirlo.
 - Temas: **editor de temas**. "Personalizar" hace una copia "(custom)" de
   cualquier tema, y en ella se cambia pieza por pieza:
   - cada imagen: fondo de pantalla, calcomanía, dock, cajón, panel, adorno,

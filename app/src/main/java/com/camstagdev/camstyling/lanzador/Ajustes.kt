@@ -5,6 +5,9 @@ package com.camstagdev.camstyling.lanzador
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +18,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -32,9 +38,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -141,9 +151,11 @@ fun AjustesDelInicio(lanzador: Lanzador, paginaActual: Int, alCerrar: () -> Unit
             item { Titulo("Gestos") }
             item {
                 Tarjeta {
-                    Eleccion("Deslizar hacia arriba", Accion.entries, e.gestoArriba, { it.texto }) { cambiar(e.copy(gestoArriba = it)) }
-                    Eleccion("Deslizar hacia abajo", Accion.entries, e.gestoAbajo, { it.texto }) { cambiar(e.copy(gestoAbajo = it)) }
-                    Eleccion("Doble toque", Accion.entries, e.dobleToque, { it.texto }) { cambiar(e.copy(dobleToque = it)) }
+                    Gesto(lanzador, "Deslizar hacia arriba", "gestoArriba", e.gestoArriba) { cambiar(e.copy(gestoArriba = it)) }
+                    Gesto(lanzador, "Deslizar hacia abajo", "gestoAbajo", e.gestoAbajo) { cambiar(e.copy(gestoAbajo = it)) }
+                    Gesto(lanzador, "Doble toque", "dobleToque", e.dobleToque) { cambiar(e.copy(dobleToque = it)) }
+                    Gesto(lanzador, "Dos dedos hacia abajo", "dosDedosAbajo", e.dosDedosAbajo) { cambiar(e.copy(dosDedosAbajo = it)) }
+                    Gesto(lanzador, "Dos dedos hacia arriba", "dosDedosArriba", e.dosDedosArriba) { cambiar(e.copy(dosDedosArriba = it)) }
                     Explicacion(
                         "\"Bloquear la pantalla\" necesita Camstyling prendido en Ajustes > Accesibilidad. Mantener presionado " +
                             "un espacio vacío siempre abre estos ajustes.",
@@ -264,6 +276,44 @@ private fun Interruptor(titulo: String, prendido: Boolean, alCambiar: (Boolean) 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(titulo, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Switch(checked = prendido, onCheckedChange = alCambiar)
+    }
+}
+
+/** Un gesto: qué hace y, si es "Abrir una app", cuál. */
+@Composable
+private fun Gesto(lanzador: Lanzador, titulo: String, clave: String, accion: Accion, alElegir: (Accion) -> Unit) {
+    var eligiendo by remember { mutableStateOf(false) }
+    Eleccion(titulo, Accion.entries, accion, { it.texto }) {
+        alElegir(it)
+        if (it == Accion.APP && lanzador.escritorio.appsDeGestos[clave] == null) eligiendo = true
+    }
+    if (accion == Accion.APP) {
+        val app = lanzador.escritorio.appsDeGestos[clave]?.let { lanzador.catalogo.buscar(it) }
+        OutlinedButton(onClick = { eligiendo = true }) { Text(app?.let { "App: ${it.etiqueta}" } ?: "Elegir la app") }
+    }
+    if (eligiendo) {
+        AlertDialog(
+            onDismissRequest = { eligiendo = false },
+            title = { Text(titulo) },
+            text = {
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    items(lanzador.catalogo.apps, key = { it.clave }) { a ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                val e = lanzador.escritorio
+                                lanzador.cambiar(e.copy(appsDeGestos = e.appsDeGestos + (clave to a.clave)))
+                                eligiendo = false
+                            }.padding(vertical = 8.dp),
+                        ) {
+                            Image(a.icono, contentDescription = null, modifier = Modifier.size(32.dp))
+                            Text(a.etiqueta, modifier = Modifier.padding(start = 12.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { eligiendo = false }) { Text("Cancelar") } },
+        )
     }
 }
 

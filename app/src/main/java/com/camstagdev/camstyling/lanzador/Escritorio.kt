@@ -51,6 +51,8 @@ enum class Accion(val texto: String) {
     NOTIFICACIONES("Notificaciones del sistema"),
     AJUSTES_RAPIDOS("Ajustes rápidos del sistema"),
     BLOQUEAR("Bloquear la pantalla"),
+    LINTERNA("Prender o apagar la linterna"),
+    APP("Abrir una app"),
     NADA("Nada"),
 }
 
@@ -95,6 +97,10 @@ data class Escritorio(
     val gestoAbajo: Accion = Accion.PANEL,
     val gestoArriba: Accion = Accion.CAJON,
     val dobleToque: Accion = Accion.BLOQUEAR,
+    val dosDedosAbajo: Accion = Accion.AJUSTES_RAPIDOS,
+    val dosDedosArriba: Accion = Accion.NADA,
+    /** La app de cada gesto que tiene "Abrir una app", por gesto ("gestoAbajo", "dosDedosArriba"...). */
+    val appsDeGestos: Map<String, String> = emptyMap(),
     // Cajón
     val ordenCajon: OrdenCajon = OrdenCajon.NOMBRE,
     val tecladoCajon: Boolean = false,
@@ -221,6 +227,8 @@ data class Escritorio(
         .put("margen", margen).put("mostrarReloj", mostrarReloj).put("mostrarIndicador", mostrarIndicador)
         .put("ocultarBarraEstado", ocultarBarraEstado).put("fondoDock", fondoDock).put("bloqueado", bloqueado)
         .put("gestoAbajo", gestoAbajo.name).put("gestoArriba", gestoArriba.name).put("dobleToque", dobleToque.name)
+        .put("dosDedosAbajo", dosDedosAbajo.name).put("dosDedosArriba", dosDedosArriba.name)
+        .put("appsDeGestos", JSONObject(appsDeGestos.toMap()))
         .put("ordenCajon", ordenCajon.name).put("tecladoCajon", tecladoCajon)
         .put("calculadora", calculadora).put("buscarAjustes", buscarAjustes).put("buscarContactos", buscarContactos)
         .put("vistazo", vistazo).put("vistazoCalendario", vistazoCalendario)
@@ -273,6 +281,10 @@ data class Escritorio(
                 gestoAbajo = accion("gestoAbajo", b.gestoAbajo),
                 gestoArriba = accion("gestoArriba", b.gestoArriba),
                 dobleToque = accion("dobleToque", b.dobleToque),
+                dosDedosAbajo = accion("dosDedosAbajo", b.dosDedosAbajo),
+                dosDedosArriba = accion("dosDedosArriba", b.dosDedosArriba),
+                appsDeGestos = j.optJSONObject("appsDeGestos")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } }
+                    ?.filterValues { it.isNotBlank() } ?: emptyMap(),
                 ordenCajon = runCatching { OrdenCajon.valueOf(j.optString("ordenCajon")) }.getOrDefault(OrdenCajon.NOMBRE),
                 tecladoCajon = j.optBoolean("tecladoCajon", false),
                 calculadora = j.optBoolean("calculadora", true),

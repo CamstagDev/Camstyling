@@ -18,6 +18,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +70,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
@@ -88,6 +91,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.camstagdev.camstyling.panel.EstadoPanel
+import com.camstagdev.camstyling.panel.Interruptores
 import com.camstagdev.camstyling.panel.PanelRapido
 import com.camstagdev.camstyling.panel.ServicioPanel
 import com.camstagdev.camstyling.temas.LadoCalcomania
@@ -178,11 +182,15 @@ fun PantallaLanzador(lanzador: Lanzador) {
     val ocupado by rememberUpdatedState(cajon || ajustes)
     val gestoAbajo by rememberUpdatedState(escritorio.gestoAbajo)
     val gestoArriba by rememberUpdatedState(escritorio.gestoArriba)
+    val dosDedosAbajo by rememberUpdatedState(escritorio.dosDedosAbajo)
+    val dosDedosArriba by rememberUpdatedState(escritorio.dosDedosArriba)
+    // Lo marca el gesto de dos dedos para que el de un dedo no haga lo suyo con el mismo deslizamiento.
+    var huboDosDedos by remember { mutableStateOf(false) }
 
     // El inicio nunca se cierra con "atrás".
     BackHandler {}
 
-    fun hacer(accion: Accion) {
+    fun hacer(accion: Accion, gesto: String) {
         when (accion) {
             Accion.PANEL -> panel.abrir()
             Accion.CAJON -> { buscar = escritorio.tecladoCajon; cajon = true }
@@ -192,10 +200,16 @@ fun PantallaLanzador(lanzador: Lanzador) {
             Accion.BLOQUEAR -> if (!ServicioPanel.bloquear()) {
                 Toast.makeText(lanzador, "Para bloquear con un gesto, prende Camstyling en Ajustes > Accesibilidad.", Toast.LENGTH_LONG).show()
             }
+            Accion.LINTERNA -> runCatching { Interruptores.todos["linterna"]?.tocar?.invoke(lanzador) }
+            Accion.APP -> {
+                val app = lanzador.escritorio.appsDeGestos[gesto]?.let { lanzador.catalogo.buscar(it) }
+                if (app != null) lanzador.abrir(app)
+                else Toast.makeText(lanzador, "Elige la app de este gesto en los ajustes del inicio (Gestos).", Toast.LENGTH_LONG).show()
+            }
             Accion.NADA -> Unit
         }
     }
-    val hacerAhora by rememberUpdatedState<(Accion) -> Unit> { hacer(it) }
+    val hacerAhora by rememberUpdatedState<(Accion, String) -> Unit> { a, g -> hacer(a, g) }
 
     Box(
         Modifier
@@ -205,6 +219,31 @@ fun PantallaLanzador(lanzador: Lanzador) {
                 val o = arrastre.origen ?: return@seguirArrastre
                 val (destino, modo) = arrastre.destino(punto, paginas.currentPage) ?: return@seguirArrastre
                 lanzador.cambiar(lanzador.escritorio.soltar(o, destino, modo, paginas.currentPage))
+            }
+            // Deslizar con dos dedos: solo mira (no consume), así el resto de gestos sigue igual.
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    huboDosDedos = false
+                    var inicio: Float? = null
+                    var fin = 0f
+                    do {
+                        val evento = awaitPointerEvent(PointerEventPass.Initial)
+                        val dedos = evento.changes.filter { it.pressed }
+                        if (dedos.size >= 2) {
+                            huboDosDedos = true
+                            val y = dedos.map { it.position.y }.average().toFloat()
+                            if (inicio == null) inicio = y
+                            fin = y
+                        }
+                    } while (evento.changes.any { it.pressed })
+                    val desde = inicio
+                    if (huboDosDedos && desde != null && !ocupado && !panel.visible) {
+                        val d = fin - desde
+                        if (d > umbral) hacerAhora(dosDedosAbajo, "dosDedosAbajo")
+                        else if (d < -umbral) hacerAhora(dosDedosArriba, "dosDedosArriba")
+                    }
+                }
             }
             // Sin claves que cambien a mitad del gesto: si se reiniciara, el panel dejaría de seguir el dedo.
             .pointerInput(panel) {
@@ -216,6 +255,12 @@ fun PantallaLanzador(lanzador: Lanzador) {
                     onVerticalDrag = { cambio, paso ->
                         velocidad.addPosition(cambio.uptimeMillis, cambio.position)
                         recorrido += paso
+                        // Con dos dedos manda el otro gesto: si el panel ya había empezado a bajar, se recoge.
+                        if (huboDosDedos) {
+                            if (siguiendo) panel.cerrarYa()
+                            siguiendo = false
+                            return@detectVerticalDragGestures
+                        }
                         // Hacia abajo, si el gesto es "Panel", el panel baja con el dedo.
                         if (!siguiendo && recorrido > 0f && !ocupado && !panel.visible && gestoAbajo == Accion.PANEL) siguiendo = true
                         if (siguiendo) panel.arrastrar(paso)
@@ -223,10 +268,10 @@ fun PantallaLanzador(lanzador: Lanzador) {
                     onDragEnd = {
                         if (siguiendo) {
                             panel.soltar(velocidad.calculateVelocity().y)
-                        } else if (!ocupado && !panel.visible) {
+                        } else if (!ocupado && !panel.visible && !huboDosDedos) {
                             // Con el cajón, el panel o los ajustes abiertos, los gestos del inicio no hacen nada.
-                            if (recorrido < -umbral) hacerAhora(gestoArriba)
-                            else if (recorrido > umbral) hacerAhora(gestoAbajo)
+                            if (recorrido < -umbral) hacerAhora(gestoArriba, "gestoArriba")
+                            else if (recorrido > umbral) hacerAhora(gestoAbajo, "gestoAbajo")
                         }
                         siguiendo = false
                     },
@@ -246,7 +291,7 @@ fun PantallaLanzador(lanzador: Lanzador) {
                     numero = numero,
                     arrastre = arrastre.takeIf { !escritorio.bloqueado },
                     alMantenerFondo = { ajustes = true },
-                    alDobleToque = { hacer(escritorio.dobleToque) },
+                    alDobleToque = { hacer(escritorio.dobleToque, "dobleToque") },
                     alMantener = { if (!escritorio.bloqueado) menu = it },
                     alAbrirCarpeta = { carpeta = it },
                 )

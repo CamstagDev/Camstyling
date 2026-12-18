@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -103,7 +104,6 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
     }
 
     val opciones = buildList {
-        atajos.forEach { a -> add(Opcion(a.shortLabel?.toString() ?: a.id) { catalogo.abrirAtajo(a); alAbierto(); alCerrar() }) }
         if (elemento is Elemento.Carpeta) {
             add(Opcion("Agregar apps") { agregandoA = elemento.id })
             add(Opcion("Nombre, color e ícono") { editandoCarpeta = elemento.id })
@@ -210,8 +210,35 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
         },
         text = {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                opciones.forEachIndexed { n, o ->
-                    if (n == atajos.size && atajos.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                // Las acciones rápidas de la app (las de Android), con su ícono, arriba de todo.
+                if (atajos.isNotEmpty()) {
+                    val dpi = lanzador.resources.displayMetrics.densityDpi
+                    atajos.forEach { a ->
+                        val icono = remember(a.id) { catalogo.iconoDeAtajo(a, dpi) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .clickable { catalogo.abrirAtajo(a); alAbierto(); alCerrar() }
+                                .padding(vertical = 8.dp),
+                        ) {
+                            if (icono != null) Image(icono, contentDescription = null, modifier = Modifier.size(28.dp))
+                            else Spacer(Modifier.size(28.dp))
+                            Text(
+                                (a.longLabel?.takeIf { it.length <= 30 } ?: a.shortLabel)?.toString() ?: a.id,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(start = 12.dp),
+                            )
+                        }
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                } else if (app != null && !SistemaDeInicio.esInicio(lanzador)) {
+                    Text(
+                        "Las acciones rápidas de la app salen aquí cuando Camstyling es tu app de inicio.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+                opciones.forEach { o ->
                     Text(
                         o.texto,
                         style = MaterialTheme.typography.bodyLarge,
