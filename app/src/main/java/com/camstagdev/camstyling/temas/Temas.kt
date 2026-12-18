@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import java.io.File
+import org.json.JSONObject
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -161,6 +162,46 @@ object Temas {
         File(carpeta(contexto), id).deleteRecursively()
         if (actual?.id == id) elegir(contexto, PREDETERMINADO)
         cambios++
+    }
+
+    /**
+     * Hace una copia editable de [tema] ("Nombre (custom)") con sus imágenes
+     * y letras, y devuelve el id de la copia. El tema original no cambia.
+     */
+    fun personalizar(contexto: Context, tema: Tema): String {
+        val base = tema.id.removeSuffix("-custom").take(40)
+        var id = "$base-custom"
+        var n = 2
+        while (File(carpeta(contexto), id).exists()) id = "$base-custom${n++}"
+        val destino = File(carpeta(contexto), id)
+        val origen = tema.carpeta
+        if (origen != null) {
+            require(origen.copyRecursively(destino, overwrite = true)) { "No se pudo copiar el tema" }
+        } else {
+            destino.mkdirs()
+            contexto.assets.open("temas/$PREDETERMINADO/tema.json").use { entrada ->
+                File(destino, "tema.json").outputStream().use { entrada.copyTo(it) }
+            }
+        }
+        val json = JSONObject(File(destino, "tema.json").readText().removePrefix("\uFEFF"))
+        json.put("id", id)
+        json.put("nombre", tema.nombre.removeSuffix(" (custom)") + " (custom)")
+        File(destino, "tema.json").writeText(json.toString(2))
+        cambios++
+        return id
+    }
+
+    /** La carpeta de un tema importado o personalizado (null para el de la app). */
+    fun carpetaDe(contexto: Context, id: String): File? =
+        if (id == PREDETERMINADO) null else File(carpeta(contexto), id).takeIf { it.isDirectory }
+
+    /** Guarda el tema.json editado y, si es el elegido, lo aplica al momento. */
+    fun guardar(contexto: Context, id: String, json: JSONObject) {
+        val dir = carpetaDe(contexto, id) ?: error("Ese tema no se puede editar")
+        json.put("id", id)
+        File(dir, "tema.json").writeText(json.toString(2))
+        cambios++
+        if (actual?.id == id) actual = leer(contexto, id)
     }
 
     /** Guarda un .zip con el tema de la app y la guía, para empezar uno nuevo a mano. */

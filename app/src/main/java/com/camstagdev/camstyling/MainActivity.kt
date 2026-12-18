@@ -18,6 +18,7 @@ import com.camstagdev.camstyling.privacidad.PantallaOcultas
 import com.camstagdev.camstyling.temas.PantallaTemas
 import com.camstagdev.camstyling.tonos.PantallaTonos
 import com.camstagdev.camstyling.ui.Bienvenida
+import com.camstagdev.camstyling.sistema.PantallaPermisos
 import com.camstagdev.camstyling.ui.Modulo
 import com.camstagdev.camstyling.ui.PantallaBienvenida
 import com.camstagdev.camstyling.ui.PantallaInicio
@@ -79,6 +80,10 @@ class MainActivity : ComponentActivity() {
                     Modulo.ADICIONALES -> {
                         BackHandler { abierto = null }
                         PantallaAdicionales(vecesAlFrente = vecesAlFrente, alVolver = { abierto = null })
+                    }
+                    Modulo.PERMISOS -> {
+                        BackHandler { abierto = null }
+                        PantallaPermisos(vecesAlFrente = vecesAlFrente, alVolver = { abierto = null })
                     }
                 }
             }

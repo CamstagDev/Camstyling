@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -56,51 +57,74 @@ import kotlinx.coroutines.withContext
  * Cada herramienta de la app. Una nueva se agrega aquí y en MainActivity.
  * En el inicio solo se ven el ícono y el título; la descripción va arriba de su pantalla.
  */
-enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageVector) {
-    TONOS(
-        "Tonos",
-        "Tono de llamada, notificaciones y alarma; sonidos por app, por contacto y por persona.",
-        Icons.Outlined.MusicNote,
-    ),
-    VIBRACION(
-        "Vibración",
-        "Patrones de vibración para llamadas y para cada app: los de siempre, los tuyos o al ritmo de un sonido.",
-        Icons.Outlined.Vibration,
-    ),
-    LLAMADAS(
-        "Llamadas",
-        "Tono que empieza bajito y sube, y una voz que dice quién te llama (a todos, a algunos o solo en ciertos perfiles).",
-        Icons.Outlined.Call,
+/** Cómo se agrupan los módulos en la pantalla principal. */
+enum class Grupo(val titulo: String) {
+    ESTILO("Inicio y estilo"),
+    SONIDO("Sonido y vibración"),
+    EXTRAS("Avisos y extras"),
+    SISTEMA("Sistema"),
+}
+
+enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageVector, val grupo: Grupo) {
+    TEMAS(
+        "Temas",
+        "Colores, formas, letra, imágenes e íconos del inicio, el cajón y el panel. Elige, importa o personaliza uno pieza por pieza.",
+        Icons.Outlined.Palette,
+        Grupo.ESTILO,
     ),
     FONDOS(
         "Fondos",
         "Fondo de inicio y de bloqueo: una imagen, o que cambie solo con las fotos de una carpeta, con otra de noche.",
         Icons.Outlined.Wallpaper,
-    ),
-    PERFILES(
-        "Perfiles",
-        "Tonos, vibración y volumen por horario (trabajo, noche, fin de semana) y horas de silencio con excepciones.",
-        Icons.Outlined.Schedule,
-    ),
-    AVISOS(
-        "Avisos",
-        "Historial de notificaciones, recordatorio de lo que sigue sin abrir y linterna al llegar algo importante.",
-        Icons.Outlined.NotificationsActive,
-    ),
-    TEMAS(
-        "Temas",
-        "Colores, formas, letra e íconos del inicio y del panel que baja desde arriba. Elige, importa o empieza uno.",
-        Icons.Outlined.Palette,
+        Grupo.ESTILO,
     ),
     OCULTAS(
         "Apps ocultas",
         "Apps que no salen en el inicio, el cajón ni la búsqueda. Se ven, se abren y se ocultan aquí, con contraseña.",
         Icons.Outlined.VisibilityOff,
+        Grupo.ESTILO,
+    ),
+    TONOS(
+        "Tonos",
+        "Tono de llamada, notificaciones y alarma; sonidos por app, por contacto y por persona.",
+        Icons.Outlined.MusicNote,
+        Grupo.SONIDO,
+    ),
+    VIBRACION(
+        "Vibración",
+        "Patrones de vibración para llamadas y para cada app: los de siempre, los tuyos o al ritmo de un sonido.",
+        Icons.Outlined.Vibration,
+        Grupo.SONIDO,
+    ),
+    LLAMADAS(
+        "Llamadas",
+        "Tono que empieza bajito y sube, y una voz que dice quién te llama (a todos, a algunos o solo en ciertos perfiles).",
+        Icons.Outlined.Call,
+        Grupo.SONIDO,
+    ),
+    PERFILES(
+        "Perfiles",
+        "Tonos, vibración y volumen por horario (trabajo, noche, fin de semana) y horas de silencio con excepciones.",
+        Icons.Outlined.Schedule,
+        Grupo.SONIDO,
+    ),
+    AVISOS(
+        "Avisos",
+        "Historial de notificaciones, recordatorio de lo que sigue sin abrir y linterna al llegar algo importante.",
+        Icons.Outlined.NotificationsActive,
+        Grupo.EXTRAS,
     ),
     ADICIONALES(
         "Adicionales",
-        "Detalles extra que se prenden aparte: animación al cargar y atajos de colores, íconos y letra.",
+        "Detalles extra que se prenden aparte: animación al cargar y límite de carga.",
         Icons.Outlined.AutoAwesome,
+        Grupo.EXTRAS,
+    ),
+    PERMISOS(
+        "Permisos",
+        "Todos los permisos que Camstyling puede usar: qué partes de la app los necesitan, y darlos o quitarlos.",
+        Icons.Outlined.Shield,
+        Grupo.SISTEMA,
     ),
 }
 
@@ -121,7 +145,10 @@ fun PantallaInicio(vecesAlFrente: Int, alAbrir: (Modulo) -> Unit, alGuia: () -> 
             modifier = Modifier.padding(margen),
         ) {
             item { TarjetaLanzador(vecesAlFrente) }
-            items(Modulo.entries) { modulo -> TarjetaModulo(modulo, alAbrir) }
+            Grupo.entries.forEach { grupo ->
+                item(key = grupo.name) { Titulo(grupo.titulo) }
+                items(Modulo.entries.filter { it.grupo == grupo }, key = { it.name }) { modulo -> TarjetaModulo(modulo, alAbrir) }
+            }
             item { TarjetaRespaldo() }
         }
     }

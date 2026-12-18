@@ -164,31 +164,6 @@ fun PantallaAdicionales(vecesAlFrente: Int, alVolver: () -> Unit) {
                 }
             }
 
-            item { Titulo("Colores, íconos y letra") }
-            item {
-                Tarjeta {
-                    Explicacion(
-                        "Android no deja que una app cambie la letra, la forma de los íconos ni los colores del " +
-                            "sistema sin root. Lo que sí se puede está en los ajustes del teléfono: los colores salen " +
-                            "del fondo (Material You, cambia solo con el módulo Fondos) y Motorola permite elegir " +
-                            "letra, forma de íconos y colores en \"Fondo de pantalla y estilo\" o en la app " +
-                            "Personalizar. El tamaño de letra está en Pantalla.",
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            runCatching {
-                                contexto.startActivity(
-                                    Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fondo y estilo")
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
-                            }
-                        }) { Text("Fondo y estilo") }
-                        OutlinedButton(onClick = {
-                            contexto.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }) { Text("Pantalla") }
-                    }
-                }
-            }
         }
     }
 }
