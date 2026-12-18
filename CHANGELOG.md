@@ -6,6 +6,14 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: las notificaciones se **descartan deslizándolas** a un lado, como
+  en Android (en el panel completo y en el mini). La fila sigue al dedo; si
+  se suelta cerca vuelve a su lugar. Las fijas no se mueven y la X sigue ahí.
+- Carpetas: **arrastrar para ordenar**. Dentro de una carpeta abierta, mantén
+  una app y muévela: las demás se corren mientras arrastras. Llevarla fuera
+  de la carpeta y soltarla la saca (al inicio, o de vuelta al cajón si es
+  una carpeta del cajón). Vale en las carpetas del inicio, del dock y del
+  cajón; mantener y soltar sin mover sigue abriendo el menú.
 - Panel: **en curso**. Lo que está pasando en otras apps (un viaje de Uber,
   la navegación, una descarga, un temporizador) sale en el panel con su
   progreso, y tocarlo abre la app. El panel mini ahora también muestra lo

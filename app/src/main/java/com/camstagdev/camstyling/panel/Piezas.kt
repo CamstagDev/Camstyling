@@ -66,6 +66,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -326,7 +327,9 @@ private fun AvisosMini(c: ContextoPieza, cuantas: Int) {
     val avisos = remember(c.version, EscuchaNotificaciones.cambios) { escucha.enLaBarra().sortedByDescending { it.postTime } }
     if (avisos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        avisos.take(cuantas).forEach { a -> FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
+        avisos.take(cuantas).forEach { a ->
+            key(a.key) { FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
+        }
         if (avisos.size > cuantas) {
             Text("y ${avisos.size - cuantas} más: baja el panel para verlas", color = c.tema.colores.textoSuave, fontSize = 12.sp)
         }
@@ -603,7 +606,7 @@ private fun Volumen(c: ContextoPieza) {
 
 // ---------- notificaciones ----------
 
-/** Lo que hay en la barra, agrupado por app. Tocar abre; la X la descarta. */
+/** Lo que hay en la barra, agrupado por app. Tocar abre; deslizar a un lado o la X la descarta. */
 @Composable
 private fun Notificaciones(c: ContextoPieza) {
     val contexto = LocalContext.current
@@ -627,7 +630,9 @@ private fun Notificaciones(c: ContextoPieza) {
             avisos.isEmpty() -> Text("Nada nuevo.", color = col.textoSuave)
             else -> avisos.groupBy { it.packageName }.forEach { (paquete, deApp) ->
                 Text(nombreDeApp(contexto, paquete), color = col.acento, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                deApp.take(3).forEach { a -> FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
+                deApp.take(3).forEach { a ->
+                    key(a.key) { FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
+                }
                 if (deApp.size > 3) Text("y ${deApp.size - 3} más", color = col.textoSuave, fontSize = 12.sp)
             }
         }
@@ -641,6 +646,8 @@ private fun FilaDeAviso(a: StatusBarNotification, c: ContextoPieza, alDescartar:
     val extras = a.notification.extras
     val titulo = extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString().orEmpty()
     val texto = extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty()
+    // Deslizar a un lado la descarta, como en Android; la X queda para quien prefiera el botón.
+    DeslizarParaDescartar(habilitado = a.isClearable, alDescartar = alDescartar) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(col.tarjetaAlta)
@@ -654,6 +661,7 @@ private fun FilaDeAviso(a: StatusBarNotification, c: ContextoPieza, alDescartar:
         if (a.isClearable) {
             IconButton(onClick = alDescartar) { Icon(Icons.Outlined.Close, contentDescription = "Descartar", tint = col.textoSuave) }
         }
+    }
     }
 }
 

@@ -46,6 +46,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.ui.Modulo
@@ -284,29 +296,129 @@ fun DialogoCarpeta(lanzador: Lanzador, carpeta: Elemento.Carpeta, alCerrar: () -
         return
     }
 
+    val hapticos = LocalHapticFeedback.current
+    val arrastre = remember(apps.map { it.clave }) { ArrastreEnCarpeta(apps.map { it.clave }) }
+    // Con el inicio bloqueado no se mueve nada (salvo en las carpetas del cajón); mantener sigue abriendo el menú.
+    val puedeArrastrar = !e.bloqueado || e.esDelCajon(carpeta.id)
+    var zonaNombre by remember { mutableStateOf(Rect.Zero) }
+    var zonaApps by remember { mutableStateOf(Rect.Zero) }
+    val margen = with(LocalDensity.current) { 24.dp.toPx() }
+    arrastre.zona = if (zonaApps == Rect.Zero) Rect.Zero else Rect(
+        minOf(zonaNombre.left, zonaApps.left) - margen,
+        minOf(zonaNombre.top.takeIf { zonaNombre != Rect.Zero } ?: zonaApps.top, zonaApps.top) - margen,
+        maxOf(zonaNombre.right, zonaApps.right) + margen,
+        zonaApps.bottom + margen,
+    )
+
+    val alTocar by rememberUpdatedState { clave: String ->
+        apps.firstOrNull { it.clave == clave }?.let { guardarNombre(); lanzador.abrir(it); alCerrar() }
+        Unit
+    }
+    val alMantenerApp by rememberUpdatedState { clave: String -> guardarNombre(); alMantener(Objetivo.EnCarpeta(carpeta.id, clave)) }
+    val alSoltar by rememberUpdatedState { clave: String, fuera: Boolean ->
+        val actual = lanzador.escritorio
+        val c = actual.carpeta(carpeta.id)
+        if (c != null) {
+            // Las que no se ven (ocultas o desinstaladas) quedan al final, como estaban.
+            val nuevas = arrastre.orden + c.claves.filter { it !in arrastre.orden }
+            if (fuera) {
+                guardarNombre()
+                val sin = lanzador.escritorio.conCarpeta(carpeta.id) { it.copy(claves = nuevas - clave) }
+                // Del cajón vuelve a la lista; del inicio, a la página que se ve.
+                lanzador.cambiar(if (actual.esDelCajon(carpeta.id)) sin else sin.agregar(Elemento.App(clave)))
+                alCerrar()
+            } else if (nuevas != c.claves) {
+                lanzador.cambiar(actual.conCarpeta(carpeta.id) { it.copy(claves = nuevas) })
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = { guardarNombre(); alCerrar() },
         containerColor = LocalTema.current.colores.carpetaAbierta,
-        title = { OutlinedTextField(nombre, { nombre = it }, singleLine = true, label = { Text("Nombre") }) },
+        title = {
+            OutlinedTextField(
+                nombre, { nombre = it }, singleLine = true, label = { Text("Nombre") },
+                modifier = Modifier.onGloballyPositioned { zonaNombre = it.boundsInRoot() },
+            )
+        },
         text = {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+            Column(
+                Modifier.heightIn(max = 480.dp).onGloballyPositioned { zonaApps = it.boundsInRoot() }
+                    .verticalScroll(rememberScrollState(), enabled = arrastre.tomada == null),
+            ) {
+                if (arrastre.fuera) {
+                    Text(
+                        "Suéltala para sacarla de la carpeta",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+                val porClave = apps.associateBy { it.clave }
+                val ordenadas = arrastre.orden.mapNotNull { porClave[it] }
                 // Filas de 4 celdas iguales: cada ícono queda centrado en la suya.
-                apps.chunked(4).forEach { fila ->
-                    Row(Modifier.fillMaxWidth()) {
-                        fila.forEach { app ->
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                                IconoApp(
-                                    app, e.copy(tamanoIcono = 48, nombresInicio = true),
-                                    alTocar = { guardarNombre(); lanzador.abrir(app); alCerrar() },
-                                    alMantener = { guardarNombre(); alMantener(Objetivo.EnCarpeta(carpeta.id, app.clave)) },
-                                    colorTexto = MaterialTheme.colorScheme.onSurface,
-                                )
+                // Los gestos van en la cuadrícula entera (ver gestosDeCarpeta).
+                Column(
+                    Modifier
+                        .onGloballyPositioned { arrastre.origenCuadricula = it.positionInRoot() }
+                        .gestosDeCarpeta(
+                            arrastre, hapticos, puedeArrastrar,
+                            alTocar = { alTocar(it) },
+                            alMantener = { alMantenerApp(it) },
+                            alSoltar = { clave, fuera -> alSoltar(clave, fuera) },
+                        ),
+                ) {
+                    ordenadas.chunked(4).forEach { fila ->
+                        val conLaTomada = fila.any { it.clave == arrastre.tomada }
+                        Row(Modifier.fillMaxWidth().zIndex(if (conLaTomada) 1f else 0f)) {
+                            fila.forEach { app ->
+                                val tomada = app.clave == arrastre.tomada && arrastre.moviendo
+                                var celda by remember(app.clave) { mutableStateOf(Rect.Zero) }
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .onGloballyPositioned { celda = it.boundsInRoot(); arrastre.celdas[app.clave] = celda }
+                                        .zIndex(if (tomada) 1f else 0f)
+                                        .graphicsLayer {
+                                            if (tomada) {
+                                                // Sigue al dedo, un poco más grande; fuera de la carpeta, medio transparente.
+                                                translationX = arrastre.dedo.x - celda.center.x
+                                                translationY = arrastre.dedo.y - celda.center.y
+                                                scaleX = 1.15f; scaleY = 1.15f
+                                                alpha = if (arrastre.fuera) 0.6f else 1f
+                                            }
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    IconoApp(
+                                        app, e.copy(tamanoIcono = 48, nombresInicio = true),
+                                        alTocar = { alTocar(app.clave) },
+                                        alMantener = { alMantenerApp(app.clave) },
+                                        colorTexto = MaterialTheme.colorScheme.onSurface,
+                                        // Los toques los maneja la cuadrícula; esto deja abrir y el menú con TalkBack.
+                                        gestos = Modifier.semantics {
+                                            onClick { alTocar(app.clave); true }
+                                            onLongClick { alMantenerApp(app.clave); true }
+                                        },
+                                    )
+                                }
                             }
+                            repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                         }
-                        repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+                // Si se borró una app de la carpeta, que no quede su lugar viejo.
+                arrastre.celdas.keys.retainAll(ordenadas.map { it.clave }.toSet())
                 if (!e.bloqueado || e.esDelCajon(carpeta.id)) {
+                    if (puedeArrastrar && apps.size > 1) {
+                        Text(
+                            "Mantén una app y arrástrala para moverla, o sácala de la carpeta.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
                     TextButton(onClick = { guardarNombre(); agregando = true }) { Text("Agregar o quitar apps") }
                 }
             }
