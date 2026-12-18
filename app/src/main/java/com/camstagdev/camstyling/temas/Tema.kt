@@ -169,9 +169,12 @@ enum class EstiloBateria { BARRA, ANILLO, TEXTO }
 data class AjustesPanel(
     val piezas: List<String> = listOf("encabezado", "brillo", "interruptores", "multimedia", "encurso", "bateria", "perfiles", "volumen", "notificaciones"),
     val interruptores: List<String> = listOf(
-        "wifi", "bluetooth", "datos", "linterna", "nomolestar", "sonido", "rotacion", "ubicacion", "modoavion", "atenuar", "perfil", "captura",
+        "wifi", "bluetooth", "datos", "linterna", "nomolestar", "sonido", "rotacion", "ubicacion",
+        "nfc", "ahorro", "compartir", "transmitir", "atenuar", "perfil", "captura", "oscuro",
     ),
     val columnas: Int = 4,
+    /** Filas de botones por página; los demás van en las páginas siguientes (deslizar a los lados). */
+    val filas: Int = 2,
     val estiloBrillo: EstiloBrillo = EstiloBrillo.GRUESO,
     val estiloBateria: EstiloBateria = EstiloBateria.BARRA,
     val nombresInterruptores: Boolean = true,
@@ -195,6 +198,7 @@ data class AjustesPanel(
                 piezas = j.optJSONArray("piezas")?.textos() ?: b.piezas,
                 interruptores = j.optJSONArray("interruptores")?.textos() ?: b.interruptores,
                 columnas = j.optInt("columnas", b.columnas).coerceIn(2, 6),
+                filas = j.optInt("filas", b.filas).coerceIn(1, 6),
                 estiloBrillo = j.enumeracion("estiloBrillo", b.estiloBrillo),
                 estiloBateria = j.enumeracion("estiloBateria", b.estiloBateria),
                 nombresInterruptores = j.optBoolean("nombresInterruptores", true),

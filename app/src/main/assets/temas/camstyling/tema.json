@@ -40,8 +40,9 @@
   },
   "panel": {
     "piezas": ["encabezado", "brillo", "interruptores", "multimedia", "encurso", "bateria", "perfiles", "volumen", "notificaciones"],
-    "interruptores": ["wifi", "bluetooth", "datos", "linterna", "nomolestar", "sonido", "rotacion", "ubicacion", "modoavion", "atenuar", "perfil", "captura"],
+    "interruptores": ["wifi", "bluetooth", "datos", "linterna", "nomolestar", "sonido", "rotacion", "ubicacion", "nfc", "ahorro", "compartir", "transmitir", "atenuar", "perfil", "captura", "oscuro"],
     "columnas": 4,
+    "filas": 2,
     "estiloBrillo": "grueso",
     "estiloBateria": "barra",
     "nombresInterruptores": true,

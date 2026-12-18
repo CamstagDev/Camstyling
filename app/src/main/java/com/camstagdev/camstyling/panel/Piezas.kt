@@ -38,12 +38,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.BrightnessMedium
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Notifications
@@ -84,9 +88,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import com.camstagdev.camstyling.MainActivity
 import com.camstagdev.camstyling.adicionales.AjustesAdicionales
-import androidx.core.graphics.drawable.toBitmap
 import com.camstagdev.camstyling.avisos.EscuchaNotificaciones
 import com.camstagdev.camstyling.perfiles.Perfiles
 import com.camstagdev.camstyling.temas.AjustesMini
@@ -234,12 +238,41 @@ private fun Brillo(c: ContextoPieza) {
 
 @Composable
 private fun Cuadricula(c: ContextoPieza) {
+    val contexto = LocalContext.current
     val panel = c.tema.panel
-    val fraccion = 1f / panel.columnas
+    val col = c.tema.colores
+    val botones = remember(c.tema.id, c.version) { Interruptores.delPanel(contexto, panel.interruptores) }
+    val porPagina = panel.columnas * panel.filas
+    val paginas = botones.chunked(porPagina)
+    val estado = rememberPagerState(pageCount = { paginas.size })
     EscucharLinterna(c)
-    FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = panel.columnas) {
-        panel.interruptores.mapNotNull { Interruptores.todos[it] }.forEach { i ->
-            BotonInterruptor(i, c, alto = 56, conNombre = panel.nombresInterruptores, modifier = Modifier.fillMaxWidth(fraccion).padding(4.dp))
+    // Como en Android: páginas de columnas x filas; deslizar a los lados para ver las demás.
+    HorizontalPager(estado, Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, beyondViewportPageCount = 1) { n ->
+        Column(Modifier.fillMaxWidth()) {
+            paginas[n].chunked(panel.columnas).forEach { fila ->
+                Row(Modifier.fillMaxWidth()) {
+                    fila.forEach { i ->
+                        BotonInterruptor(i, c, alto = 56, conNombre = panel.nombresInterruptores, modifier = Modifier.weight(1f).padding(4.dp))
+                    }
+                    repeat(panel.columnas - fila.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.weight(1f))
+        if (paginas.size > 1) {
+            repeat(paginas.size) { n ->
+                Box(
+                    Modifier.padding(horizontal = 3.dp).size(if (n == estado.currentPage) 8.dp else 6.dp).clip(CircleShape)
+                        .background(if (n == estado.currentPage) col.acento else col.textoSuave.copy(alpha = 0.5f)),
+                )
+            }
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            IconButton(onClick = {
+                abrirDesdePanel(contexto, Intent(contexto, MainActivity::class.java).putExtra(MainActivity.EXTRA_MODULO, Modulo.TEMAS.name), c)
+            }) { Icon(Icons.Outlined.Edit, contentDescription = "Ordenar botones", tint = col.textoSuave) }
         }
     }
 }

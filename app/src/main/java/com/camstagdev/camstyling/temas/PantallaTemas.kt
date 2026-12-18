@@ -24,6 +24,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -176,6 +180,8 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
                 }
             }
 
+            item { BotonesDelPanel(ajustes, actual.panel.interruptores, cambios) { cambios++ } }
+
             item { Titulo("Temas") }
             items(lista, key = { it.id }) { t -> TarjetaTema(t, elegido = t.id == actual.id, alUsar = { Temas.elegir(contexto, t.id) }, alBorrar = { Temas.borrar(contexto, t.id) }) }
             item {
@@ -250,4 +256,65 @@ private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar:
 @Composable
 private fun Muestra(color: Color) {
     Box(Modifier.size(22.dp).clip(CircleShape).background(color).border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape))
+}
+
+
+/**
+ * El orden de los botones del panel completo: subir, bajar o esconder cada
+ * uno. Van por páginas de columnas x filas, como en el panel.
+ */
+@Composable
+private fun BotonesDelPanel(ajustes: AjustesDelPanel, delTema: List<String>, cambios: Int, alCambiar: () -> Unit) {
+    val contexto = LocalContext.current
+    val tema = Temas.actual
+    val porPagina = (tema?.panel?.columnas ?: 4) * (tema?.panel?.filas ?: 2)
+    val orden = remember(cambios, delTema) { ((ajustes.ordenInterruptores ?: delTema) + Interruptores.todos.keys).distinct().filter { it in Interruptores.todos } }
+    val ocultos = remember(cambios) { ajustes.interruptoresOcultos }
+    val propios = remember(cambios) { ajustes.ordenInterruptores != null || ocultos.isNotEmpty() }
+
+    fun mover(desde: Int, hasta: Int) {
+        if (hasta !in orden.indices) return
+        ajustes.ordenInterruptores = orden.toMutableList().apply { add(hasta, removeAt(desde)) }
+        alCambiar()
+    }
+
+    Tarjeta {
+        Text("Botones del panel", style = MaterialTheme.typography.titleMedium)
+        Explicacion("Van de a $porPagina por página: los primeros salen apenas bajas el panel. Sube los que más usas y esconde los que no.")
+        var visibles = 0
+        orden.forEachIndexed { n, id ->
+            val i = Interruptores.todos.getValue(id)
+            val escondido = id in ocultos
+            if (!escondido) {
+                if (visibles % porPagina == 0) {
+                    Text("Página ${visibles / porPagina + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                visibles++
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    i.icono(contexto), contentDescription = null,
+                    tint = if (escondido) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    i.nombre(contexto), Modifier.weight(1f).padding(start = 12.dp),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (escondido) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                )
+                IconButton(onClick = { mover(n, n - 1) }, enabled = n > 0) { Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = "Subir") }
+                IconButton(onClick = { mover(n, n + 1) }, enabled = n < orden.lastIndex) { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Bajar") }
+                IconButton(onClick = {
+                    ajustes.interruptoresOcultos = if (escondido) ocultos - id else ocultos + id
+                    alCambiar()
+                }) {
+                    Icon(if (escondido) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (escondido) "Mostrar" else "Esconder")
+                }
+            }
+        }
+        if (propios) {
+            OutlinedButton(onClick = { ajustes.ordenInterruptores = null; ajustes.interruptoresOcultos = emptySet(); alCambiar() }) {
+                Text("Volver al orden del tema")
+            }
+        }
+    }
 }

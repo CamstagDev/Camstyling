@@ -6,6 +6,13 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: los botones van **por páginas**, como en Android: 8 por página
+  (2 filas de 4) y se desliza a los lados para ver los demás, con puntos que
+  dicen en qué página estás. Ya salen todos, también los que el tema no
+  ponía. Botones nuevos: **NFC**, **Ahorro de batería**, **Compartir
+  internet** y **Transmitir**. En **Temas > Botones del panel** (o con el
+  lápiz debajo de los botones) se suben, bajan o esconden. Los temas eligen
+  cuántas filas con `filas`.
 - Panel: las notificaciones se **descartan deslizándolas** a un lado, como
   en Android (en el panel completo y en el mini). La fila sigue al dedo; si
   se suelta cerca vuelve a su lugar. Las fijas no se mueven y la X sigue ahí.
