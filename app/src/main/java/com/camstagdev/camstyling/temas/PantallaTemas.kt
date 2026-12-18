@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -43,8 +44,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +89,14 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
     val botonesPropios = remember(cambios) { ajustes.interruptoresMini != null }
 
     fun avisar(texto: String) = Toast.makeText(contexto, texto, Toast.LENGTH_LONG).show()
+
+    // Editando un tema: el editor ocupa la pantalla y "atrás" vuelve aquí.
+    var editando by rememberSaveable { mutableStateOf<String?>(null) }
+    editando?.let { id ->
+        BackHandler { editando = null }
+        EditorTema(id, alVolver = { editando = null })
+        return
+    }
 
     val importar = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -183,7 +194,29 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
             item { BotonesDelPanel(ajustes, actual.panel.interruptores, cambios) { cambios++ } }
 
             item { Titulo("Temas") }
-            items(lista, key = { it.id }) { t -> TarjetaTema(t, elegido = t.id == actual.id, alUsar = { Temas.elegir(contexto, t.id) }, alBorrar = { Temas.borrar(contexto, t.id) }) }
+            item {
+                Explicacion(
+                    "\"Personalizar\" hace una copia del tema que puedes cambiar pieza por pieza: cada imagen, color, forma y la " +
+                        "letra. El tema original queda igual.",
+                )
+            }
+            items(lista, key = { it.id }) { t ->
+                TarjetaTema(
+                    t, elegido = t.id == actual.id,
+                    alUsar = { Temas.elegir(contexto, t.id) },
+                    alBorrar = { Temas.borrar(contexto, t.id) },
+                    alPersonalizar = {
+                        alcance.launch {
+                            val r = withContext(Dispatchers.IO) { runCatching { Temas.personalizar(contexto, t) } }
+                            r.onSuccess { id ->
+                                if (t.id == actual.id) Temas.elegir(contexto, id)
+                                editando = id
+                            }.onFailure { avisar(it.message ?: "No se pudo copiar el tema") }
+                        }
+                    },
+                    alEditar = { editando = t.id },
+                )
+            }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(onClick = { importar.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }) {
@@ -213,12 +246,35 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
                     if (paquetes.isEmpty()) Explicacion("No hay paquetes de íconos instalados.")
                 }
             }
+
+            item { Titulo("Estilo del sistema") }
+            item {
+                Tarjeta {
+                    Explicacion(
+                        "Los temas cambian Camstyling (inicio, cajón, panel y estas pantallas). La letra, la forma de los íconos y " +
+                            "los colores del resto del teléfono los pone Android: salen del fondo (Material You, cambia solo con " +
+                            "Fondos) y Motorola deja elegirlos en \"Fondo de pantalla y estilo\". El tamaño de letra está en Pantalla.",
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            runCatching {
+                                contexto.startActivity(
+                                    Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fondo y estilo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        }) { Text("Fondo y estilo") }
+                        OutlinedButton(onClick = {
+                            contexto.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }) { Text("Pantalla") }
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar: () -> Unit) {
+private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar: () -> Unit, alPersonalizar: () -> Unit, alEditar: () -> Unit) {
     Tarjeta {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -238,6 +294,11 @@ private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar:
             if (elegido) OutlinedButton(onClick = {}, enabled = false) { Text("En uso") }
             else FilledTonalButton(onClick = alUsar) { Text("Usar") }
             if (t.id != Temas.PREDETERMINADO) OutlinedButton(onClick = alBorrar) { Text("Borrar") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Los personalizados se editan directo; los demás se copian primero para no perder el original.
+            if (t.id.contains("-custom")) OutlinedButton(onClick = alEditar) { Text("Editar") }
+            OutlinedButton(onClick = alPersonalizar) { Text("Personalizar") }
         }
         // El fondo de pantalla del tema no se pone solo: cambiarlo es decisión de quien lo usa.
         t.archivo(t.inicio.fondoPantalla)?.let { archivo ->

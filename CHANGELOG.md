@@ -6,6 +6,23 @@ la versión nueva.
 
 ## Sin publicar
 
+- Temas: **editor de temas**. "Personalizar" hace una copia "(custom)" de
+  cualquier tema, y en ella se cambia pieza por pieza:
+  - cada imagen: fondo de pantalla, calcomanía, dock, cajón, panel, adorno,
+    carpetas y el ícono de cada botón,
+  - cada color (con tono, intensidad, brillo y opacidad, o su código),
+  - las esquinas, la forma de los íconos, la letra (o una .ttf propia) y su
+    tamaño,
+  - el reloj y el panel.
+
+  Los cambios se guardan solos y se ven al momento si es el tema en uso.
+- Camstyling: la pantalla principal se ordena por grupos: Inicio y estilo,
+  Sonido y vibración, Avisos y extras, y Sistema. Lo de colores, íconos y
+  letra del sistema pasó de Adicionales a Temas ("Estilo del sistema").
+- **Permisos**: una pantalla nueva con todos los permisos que Camstyling
+  puede usar. Muestra si están dados y qué partes de la app los necesitan, y
+  tiene un botón para darlos o quitarlos. Para quitarlos abre su ajuste,
+  porque Android no deja que una app se los quite sola.
 - Panel: los botones van **por páginas**, como en Android: 8 por página
   (2 filas de 4) y se desliza a los lados para ver los demás, con puntos que
   dicen en qué página estás. Ya salen todos, también los que el tema no
