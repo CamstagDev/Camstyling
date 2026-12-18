@@ -316,7 +316,8 @@ private fun BotonInterruptor(i: Interruptor, c: ContextoPieza, alto: Int, conNom
         ) {
             val propia = rememberImagenDelTema(c.tema, c.tema.panel.iconosInterruptores[i.id], maximo = 256)
             if (propia != null) {
-                Image(propia, contentDescription = nombre, contentScale = ContentScale.Fit, modifier = Modifier.size((alto * 0.6f).dp))
+                // Las imágenes de los temas traen detalles (un lazo, una carita): más grandes que un ícono normal para que se vean.
+                Image(propia, contentDescription = nombre, contentScale = ContentScale.Fit, modifier = Modifier.size((alto * 0.8f).dp))
             } else {
                 Icon(icono, contentDescription = nombre, tint = if (prendido == true) col.sobreEncendido else col.sobreApagado)
             }

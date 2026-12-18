@@ -6,6 +6,9 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: las imágenes propias de los botones (`iconosInterruptores` del
+  tema) se ven más grandes, al 80 % del botón en vez del 60 %, para que se
+  noten sus detalles.
 - Inicio: **más gestos**, cada uno con la acción que elijas:
   - nuevos: dos dedos hacia abajo y dos dedos hacia arriba,
   - acciones nuevas: abrir una app que tú eliges, y prender o apagar la
