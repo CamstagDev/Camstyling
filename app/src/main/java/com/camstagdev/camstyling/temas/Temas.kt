@@ -204,6 +204,28 @@ object Temas {
         if (actual?.id == id) actual = leer(contexto, id)
     }
 
+    /**
+     * Guarda [tema] como .zip, con sus imágenes y letras, listo para
+     * importarlo en otro teléfono o compartirlo.
+     */
+    fun exportar(contexto: Context, tema: Tema, salida: OutputStream) {
+        ZipOutputStream(salida).use { z ->
+            val raiz = tema.id
+            val dir = tema.carpeta
+            if (dir == null) {
+                z.putNextEntry(ZipEntry("$raiz/tema.json"))
+                contexto.assets.open("temas/$PREDETERMINADO/tema.json").use { it.copyTo(z) }
+                z.closeEntry()
+                return
+            }
+            dir.walkTopDown().filter { it.isFile }.forEach { f ->
+                z.putNextEntry(ZipEntry("$raiz/" + f.relativeTo(dir).invariantSeparatorsPath))
+                f.inputStream().use { it.copyTo(z) }
+                z.closeEntry()
+            }
+        }
+    }
+
     /** Guarda un .zip con el tema de la app y la guía, para empezar uno nuevo a mano. */
     fun guardarPlantilla(contexto: Context, salida: OutputStream) {
         ZipOutputStream(salida).use { z ->

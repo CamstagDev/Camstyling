@@ -105,6 +105,15 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
             r.onSuccess { avisar("Tema \"${it.nombre}\" importado") }.onFailure { avisar(it.message ?: "No se pudo importar") }
         }
     }
+    val exportar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        alcance.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching { contexto.contentResolver.openOutputStream(uri).use { Temas.exportar(contexto, actual, it ?: error("No se pudo escribir")) } }
+            }
+            avisar(if (r.isSuccess) "Tema \"${actual.nombre}\" exportado" else r.exceptionOrNull()?.message ?: "No se pudo exportar")
+        }
+    }
     val plantilla = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         alcance.launch {
@@ -218,10 +227,11 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
                 )
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(onClick = { importar.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }) {
                         Text("Importar (.zip)")
                     }
+                    OutlinedButton(onClick = { exportar.launch("${actual.id}.zip") }) { Text("Exportar el actual (.zip)") }
                     OutlinedButton(onClick = { plantilla.launch("mi-tema.zip") }) { Text("Guardar plantilla") }
                 }
             }

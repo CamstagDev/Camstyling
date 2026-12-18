@@ -161,8 +161,14 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
                     LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED,
             )
         return runCatching { lanzador.getShortcuts(consulta, app.usuario).orEmpty() }.getOrDefault(emptyList())
-            .sortedBy { it.rank }.take(5)
+            // Primero los fijos de la app (manifest), después los que cambian (los últimos chats, por ejemplo).
+            .sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank })).take(6)
     }
+
+    /** El ícono de un atajo, o null si la app no le puso. */
+    fun iconoDeAtajo(atajo: ShortcutInfo, densidad: Int): ImageBitmap? = runCatching {
+        lanzador.getShortcutIconDrawable(atajo, densidad)?.toBitmap(96, 96)?.asImageBitmap()
+    }.getOrNull()
 
     fun abrirAtajo(atajo: ShortcutInfo) = runCatching {
         lanzador.startShortcut(atajo.`package`, atajo.id, null, null, atajo.userHandle)
