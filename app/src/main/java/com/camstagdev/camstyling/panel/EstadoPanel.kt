@@ -55,6 +55,9 @@ class EstadoPanel(
     var visible by mutableStateOf(false)
         private set
 
+    /** Si al abrirse rebota un poco al llegar (la animación "rebote" del tema). */
+    var rebote = false
+
     private var arrastrando = false
     private var objetivo = 0f
 
@@ -114,7 +117,7 @@ class EstadoPanel(
     private fun ir(destino: Float, velocidad: Float) {
         arrastrando = false
         visible = true
-        alcance.launch { avance.animateTo(destino, RESORTE, initialVelocity = velocidad) }
+        alcance.launch { avance.animateTo(destino, if (rebote) REBOTE else RESORTE, initialVelocity = velocidad) }
     }
 
     fun cerrar(velocidad: Float = 0f) {
@@ -145,5 +148,6 @@ class EstadoPanel(
         /** Para elegir la parada: dónde quedaría si siguiera a esa velocidad este tiempo (s). */
         const val PROYECCION = 0.15f
         val RESORTE = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+        val REBOTE = spring<Float>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
     }
 }

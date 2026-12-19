@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.fondos.Fondos
 import com.camstagdev.camstyling.fondos.Pantalla
+import com.camstagdev.camstyling.fondos.PantallaFondos
 import com.camstagdev.camstyling.panel.AjustesDelPanel
 import com.camstagdev.camstyling.panel.Interruptores
 import com.camstagdev.camstyling.panel.LadoDelPanel
@@ -95,6 +96,14 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
     editando?.let { id ->
         BackHandler { editando = null }
         EditorTema(id, alVolver = { editando = null })
+        return
+    }
+
+    // Los fondos con fotos de una carpeta viven aquí dentro, junto a los del tema.
+    var fondos by rememberSaveable { mutableStateOf(false) }
+    if (fondos) {
+        BackHandler { fondos = false }
+        PantallaFondos(alVolver = { fondos = false })
         return
     }
 
@@ -240,6 +249,37 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
                     "Un tema es una carpeta comprimida con un tema.json (colores, formas, letra, qué lleva el panel y en qué " +
                         "orden) y, si quiere, imágenes y letras. La plantilla trae el tema de la app y la guía para hacer uno.",
                 )
+            }
+
+            item { Titulo("Fondo de pantalla") }
+            item {
+                Tarjeta {
+                    val porHora = actual.inicio.fondosPorHora
+                    if (porHora.enUso) {
+                        val ahora = remember(vecesAlFrente) { FondosDelTema.parteActual(actual) }
+                        Text("Fondos por hora del tema", style = MaterialTheme.typography.titleMedium)
+                        ParteDelDia.entries.forEach { p ->
+                            val f = porHora.franjas[p]
+                            Text(
+                                "${p.nombre}: desde las ${FondosPorHora.textoDe(f?.desde ?: p.desdePorDefecto)}" +
+                                    (if (f?.imagen == null) " (sin imagen)" else "") + (if (p == ahora) " · ahora" else ""),
+                            )
+                        }
+                        Explicacion("Mientras el tema los use, el cambio con fotos de una carpeta queda en pausa. Las horas y las imágenes se cambian en Editar.")
+                        OutlinedButton(onClick = {
+                            alcance.launch {
+                                val r = withContext(Dispatchers.IO) { runCatching { FondosDelTema.aplicar(contexto, forzar = true) } }
+                                avisar(if (r.getOrNull() != null) "Fondo de la ${r.getOrNull()?.nombre?.lowercase()} puesto" else "No se pudo poner el fondo")
+                            }
+                        }) { Text("Poner el de ahora") }
+                    } else {
+                        Explicacion(
+                            "Un tema puede traer fondos que cambian solos en la mañana, la tarde y la noche: actívalos en Editar " +
+                                "(con Personalizar si el tema no es tuyo).",
+                        )
+                    }
+                    FilledTonalButton(onClick = { fondos = true }) { Text("Una imagen o fotos de una carpeta") }
+                }
             }
 
             item { Titulo("Íconos") }

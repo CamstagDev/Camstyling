@@ -18,19 +18,25 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
+import android.telephony.TelephonyManager
 import android.text.format.DateFormat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +51,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -85,14 +93,18 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -108,13 +120,17 @@ import com.camstagdev.camstyling.adicionales.AjustesAdicionales
 import com.camstagdev.camstyling.avisos.EscuchaNotificaciones
 import com.camstagdev.camstyling.perfiles.Perfiles
 import com.camstagdev.camstyling.temas.AjustesMini
+import com.camstagdev.camstyling.temas.AnimacionBotones
 import com.camstagdev.camstyling.temas.EstiloBateria
 import com.camstagdev.camstyling.temas.Tema
+import com.camstagdev.camstyling.temas.familiaReloj
 import com.camstagdev.camstyling.temas.rememberImagenDelTema
 import com.camstagdev.camstyling.ui.Modulo
 import com.camstagdev.camstyling.ui.nombreDeApp
 import kotlin.math.sqrt
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Lo que recibe cada pieza del panel. */
 class ContextoPieza(
@@ -189,10 +205,18 @@ private fun Encabezado(c: ContextoPieza) {
             delay(60_000 - ahora % 60_000)
         }
     }
+    val reloj = c.tema.reloj
+    val letraHora = remember(c.tema) { familiaReloj(c.tema) }
+    val peso = c.tema.letra.pesoReloj?.let { FontWeight(it) } ?: FontWeight.Light
+    fun formato(patron: String): String = runCatching { DateFormat.format(patron, ahora).toString() }.getOrDefault("")
+        .let { if (reloj.mayusculas) it.uppercase() else it }
+    val hora = formato(if (DateFormat.is24HourFormat(contexto)) reloj.formatoHora24 else reloj.formatoHora)
+    val colorHora = (if (reloj.coloresEnPanel) reloj.color else null) ?: col.texto
+    val colorFecha = (if (reloj.coloresEnPanel) reloj.colorFecha ?: reloj.color else null) ?: col.textoSuave
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(DateFormat.getTimeFormat(contexto).format(ahora), color = col.texto, fontSize = 36.sp, fontWeight = FontWeight.Light)
-            Text(DateFormat.format("EEEE d 'de' MMMM", ahora).toString(), color = col.textoSuave)
+            Text(hora, color = colorHora, fontSize = reloj.tamanoPanel.sp, fontWeight = peso, fontFamily = letraHora)
+            if (reloj.mostrarFecha) Text(formato(reloj.formatoFecha), color = colorFecha)
         }
         IconButton(onClick = { abrirDesdePanel(contexto, Intent(contexto, MainActivity::class.java), c) }) {
             Icon(Icons.Outlined.Tune, contentDescription = "Camstyling", tint = col.texto)
@@ -317,20 +341,50 @@ private fun BotonInterruptor(i: Interruptor, c: ContextoPieza, alto: Int, conNom
     val prendido = remember(c.version) { runCatching { i.estado(contexto) }.getOrNull() }
     val nombre = remember(c.version) { i.nombre(contexto) }
     val icono = remember(c.version) { i.icono(contexto) }
+    // Wi-Fi y datos: si el tema trae íconos por nivel de señal, se usa el del nivel de ahora.
+    val niveles = when (i.id) {
+        "wifi" -> c.tema.panel.iconosEstado.wifi
+        "datos" -> c.tema.panel.iconosEstado.datos
+        else -> emptyList()
+    }
+    var senal by remember { mutableStateOf<Int?>(null) }
+    if (niveles.any { it != null } && prendido == true) {
+        // Solo mientras se ve el panel, y cada 10 s: la señal no cambia tanto.
+        LaunchedEffect(i.id, c.version) {
+            while (true) {
+                senal = nivelDeSenal(contexto, i.id)
+                delay(10_000)
+            }
+        }
+    }
+    val efecto = c.tema.panel.animacionBotones
+    val escala = remember { Animatable(1f) }
+    val destello = remember { Animatable(0f) }
+    val alcance = rememberCoroutineScope()
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(alto.dp)
+                .graphicsLayer { scaleX = escala.value; scaleY = escala.value }
                 .clip(RoundedCornerShape(c.tema.formas.interruptor.dp))
                 .background(if (prendido == true) col.encendido else col.apagado)
+                .drawWithContent {
+                    drawContent()
+                    if (destello.value > 0f) drawRect(Color.White.copy(alpha = destello.value))
+                }
                 .combinedClickable(
-                    onClick = { if (runCatching { i.tocar(contexto) }.getOrDefault(false)) c.cerrar() else c.refrescar() },
+                    onClick = {
+                        animarToque(efecto, escala, destello, alcance)
+                        if (runCatching { i.tocar(contexto) }.getOrDefault(false)) c.cerrar() else c.refrescar()
+                    },
                     onLongClick = { i.ajuste?.let { abrirDesdePanel(contexto, Intent(it), c) } },
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            val propia = rememberImagenDelTema(c.tema, c.tema.panel.iconosInterruptores[i.id], maximo = 256)
+            val rutaPropia = (if (prendido == true) senal?.let { c.tema.panel.iconosEstado.deSenal(niveles, it) } else null)
+                ?: c.tema.panel.iconosInterruptores[i.id]?.para(prendido)
+            val propia = rememberImagenDelTema(c.tema, rutaPropia, maximo = 256)
             if (propia != null) {
                 // Las imágenes de los temas traen detalles (un lazo, una carita): más grandes que un ícono normal para que se vean.
                 Image(propia, contentDescription = nombre, contentScale = ContentScale.Fit, modifier = Modifier.size((alto * 0.8f).dp))
@@ -343,6 +397,44 @@ private fun BotonInterruptor(i: Interruptor, c: ContextoPieza, alto: Int, conNom
         }
     }
 }
+
+/** El efecto del tema al tocar un botón: se encoge, rebota o destella, y vuelve. */
+private fun animarToque(efecto: AnimacionBotones, escala: Animatable<Float, AnimationVector1D>, destello: Animatable<Float, AnimationVector1D>, alcance: CoroutineScope) {
+    when (efecto) {
+        AnimacionBotones.NINGUNA -> Unit
+        AnimacionBotones.ENCOGER -> alcance.launch {
+            escala.animateTo(0.9f, tween(80))
+            escala.animateTo(1f, tween(140))
+        }
+        AnimacionBotones.REBOTE -> alcance.launch {
+            escala.animateTo(0.82f, tween(70))
+            escala.animateTo(1f, spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessMedium))
+        }
+        AnimacionBotones.BRILLO -> alcance.launch {
+            destello.snapTo(0.45f)
+            destello.animateTo(0f, tween(420))
+        }
+    }
+}
+
+/**
+ * El nivel de señal de 0 a 4 del Wi-Fi o de los datos móviles, o null si
+ * no se sabe. Ninguno de los dos pide permisos.
+ */
+private fun nivelDeSenal(contexto: Context, id: String): Int? = runCatching {
+    when (id) {
+        "wifi" -> {
+            val conexiones = contexto.getSystemService(ConnectivityManager::class.java)
+            val redes = conexiones.allNetworks.mapNotNull { conexiones.getNetworkCapabilities(it) }
+            val fuerza = redes.firstOrNull { it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) }?.signalStrength
+                ?.takeIf { it != NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED } ?: return@runCatching 0
+            // dBm de -100 (nada) a -55 (llena), en 5 niveles, como el sistema.
+            ((fuerza + 100) * 4 / 45).coerceIn(0, 4)
+        }
+        "datos" -> contexto.getSystemService(TelephonyManager::class.java).signalStrength?.level?.coerceIn(0, 4)
+        else -> null
+    }
+}.getOrNull()
 
 // ---------- panel mini ----------
 
@@ -570,7 +662,15 @@ private fun Bateria(c: ContextoPieza) {
         add("${"%.1f".format(e.temperatura)} °C")
     }.joinToString(" · ")
 
+    val rutaImagen = c.tema.panel.iconosEstado.deBateria(e.nivel, e.cargando)
+    val imagen = rememberImagenDelTema(c.tema, rutaImagen, maximo = 256)
     Tarjeta(c) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (imagen != null) {
+            Image(imagen, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(48.dp))
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (c.tema.panel.estiloBateria) {
             EstiloBateria.ANILLO -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(contentAlignment = Alignment.Center) {
@@ -585,7 +685,7 @@ private fun Bateria(c: ContextoPieza) {
             }
             EstiloBateria.BARRA -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (e.cargando) Icon(Icons.Outlined.BatteryChargingFull, contentDescription = null, tint = col.acento)
+                    if (e.cargando && imagen == null) Icon(Icons.Outlined.BatteryChargingFull, contentDescription = null, tint = col.acento)
                     Text(" ${e.nivel} %", color = col.texto, fontSize = 20.sp, fontWeight = FontWeight.Medium)
                 }
                 LinearProgressIndicator(
@@ -595,6 +695,8 @@ private fun Bateria(c: ContextoPieza) {
                 Text(detalle, color = col.textoSuave, fontSize = 13.sp)
             }
             EstiloBateria.TEXTO -> Text("Batería ${e.nivel} % · $detalle", color = col.texto)
+        }
+        }
         }
     }
 }

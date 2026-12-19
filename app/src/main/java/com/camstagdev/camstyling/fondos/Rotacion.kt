@@ -6,10 +6,11 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.camstagdev.camstyling.temas.FondosDelTema
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * El cambio automático de fondo. Para no gastar batería no hay alarmas
@@ -38,6 +39,8 @@ object Rotacion {
      * la imagen puesta, o null si no tocaba o no había imágenes.
      */
     fun tocar(contexto: Context, forzar: Boolean): String? {
+        // Si el tema en uso trae fondos por hora, él manda: las fotos de la carpeta esperan.
+        if (FondosDelTema.controlaElFondo(contexto)) return null
         val ajustes = AjustesFondos(contexto)
         val franja = franjaActual(ajustes)
         val carpeta = ajustes.carpetaDe(franja) ?: return null

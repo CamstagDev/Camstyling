@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
+import android.graphics.BitmapFactory
 import android.graphics.Rect
 import android.os.Process
 import android.os.UserHandle
@@ -16,7 +17,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.scale
 import com.camstagdev.camstyling.temas.PaqueteDeIconos
+import com.camstagdev.camstyling.temas.Tema
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -74,6 +78,23 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
     }
     private var carga: Job? = null
 
+    /** Los íconos propios del tema en uso, por paquete o por "paquete/clase" (iconos.apps). */
+    private var iconosDelTema: Map<String, File> = emptyMap()
+    private var huellaDelTema: Map<String, Long> = emptyMap()
+
+    /** Cambia los íconos por app del tema; si son los mismos archivos, no hace nada. */
+    fun usarIconosDelTema(tema: Tema?) {
+        val nuevos = tema?.iconos?.apps.orEmpty().mapNotNull { (clave, ruta) -> tema?.archivo(ruta)?.let { clave to it } }.toMap()
+        val huella = nuevos.mapValues { it.value.lastModified() }
+        if (huella == huellaDelTema) return
+        huellaDelTema = huella
+        iconosDelTema = nuevos
+        alcance.launch {
+            porClave = emptyMap()
+            recargar()
+        }
+    }
+
     fun buscar(clave: String): AppDeInicio? = porClave[clave]
 
     /** Después de cambiar el ícono o el nombre de una app: se vuelve a dibujar solo esa. */
@@ -125,6 +146,11 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
 
     private fun icono(clave: String, info: LauncherActivityInfo): ImageBitmap {
         propios.leerIcono(clave, tamanoIcono)?.let { return it.asImageBitmap() }
+        val delTema = iconosDelTema[info.componentName.flattenToShortString()] ?: iconosDelTema[info.componentName.flattenToString()]
+            ?: iconosDelTema[info.componentName.packageName]
+        delTema?.let { f ->
+            runCatching { BitmapFactory.decodeFile(f.path)?.scale(tamanoIcono, tamanoIcono) }.getOrNull()?.let { return it.asImageBitmap() }
+        }
         val delPaquete = iconos?.icono(info.componentName)?.let { app.packageManager.getUserBadgedIcon(it, info.user) }
         return (delPaquete ?: info.getBadgedIcon(0)).toBitmap(tamanoIcono, tamanoIcono).asImageBitmap()
     }

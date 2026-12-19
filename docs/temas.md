@@ -91,6 +91,12 @@ del lado (0 = cuadrado, 50 = círculo; por defecto 33).
   Serif"). Si el archivo no se encuentra o no se puede leer, lo dice y se usa
   Sans.
 - `escala`: tamaño del texto, de `0.7` a `1.5` (`1.0` = normal).
+- `titulos`: otra letra para los títulos (mismos valores que `familia`), o
+  `null` para usar la misma.
+- `reloj`: otra letra para la hora del inicio y del panel, o `null`.
+- `pesoReloj`: el grosor de la hora, de `100` (finísima) a `900` (negrita),
+  o `null` para el de siempre. Con un archivo de letra, depende de los
+  grosores que traiga.
 
 ### panel
 
@@ -99,6 +105,7 @@ del lado (0 = cuadrado, 50 = círculo; por defecto 33).
 | `piezas` | Qué bloques lleva el panel, de arriba a abajo (lista de abajo) |
 | `interruptores` | Qué botones lleva la cuadrícula, en orden (lista de abajo) |
 | `columnas` | Botones por fila: de 2 a 6 |
+| `filas` | Filas de botones por página: de 1 a 6 (por defecto 2). Si hay más botones, van en otras páginas: se desliza a los lados y unos puntos dicen en cuál estás |
 | `nombresInterruptores` | `true` o `false`: nombre bajo cada botón |
 | `estiloBrillo` | `"grueso"` (barra alta que se llena), `"barra"` o `"minimo"`. También vale para el volumen |
 | `estiloBateria` | `"barra"`, `"anillo"` o `"texto"` |
@@ -107,7 +114,10 @@ del lado (0 = cuadrado, 50 = círculo; por defecto 33).
 | `mini` | El panel mini, la parada a media pantalla (ver abajo). `false` lo apaga |
 | `adorno` | Una imagen de adorno arriba del panel, de todo el ancho, por ejemplo `"imagenes/adorno.png"` (mejor con fondo transparente). Si `piezas` no dice dónde (`"adorno"`), va arriba de todo |
 | `altoAdorno` | Alto del adorno en dp (`24` a `240`, por defecto `72`) |
-| `iconosInterruptores` | Imágenes propias para los botones, por id: `{"wifi": "imagenes/wifi.png", "linterna": "imagenes/linterna.png"}`. Mejor cuadradas, con fondo transparente. Los que no estén usan su ícono normal |
+| `iconosInterruptores` | Imágenes propias para los botones, por id: `{"wifi": "imagenes/wifi.png", "linterna": "imagenes/linterna.png"}`, o una prendido y otra apagado: `{"wifi": {"encendido": "imagenes/wifi-on.png", "apagado": "imagenes/wifi-off.png"}}`. Mejor cuadradas, con fondo transparente. Los que no estén usan su ícono normal |
+| `animacion` | Cómo entra el panel: `"deslizar"` (por defecto), `"rebote"` (desliza y rebota un poco al llegar), `"desvanecer"` (aparece en su lugar) o `"escala"` (crece desde arriba) |
+| `animacionBotones` | Qué hacen los botones al tocarlos: `"ninguna"` (por defecto), `"encoger"` (se hunden), `"rebote"` (rebotan) o `"brillo"` (destellan) |
+| `iconosEstado` | Íconos de estado (ver abajo) |
 
 **Panel mini** (`mini`): como en Android, deslizar un poco desde arriba deja
 el panel a media pantalla con lo más usado; seguir bajando (o deslizar otra
@@ -119,6 +129,7 @@ mini o completo.
   "activo": true,
   "interruptores": ["wifi", "bluetooth", "linterna", "nomolestar", "sonido", "rotacion"],
   "brillo": true,
+  "enCurso": true,
   "notificaciones": 3
 }
 ```
@@ -128,6 +139,7 @@ mini o completo.
 | `activo` | `true` o `false`: si el panel para primero en el mini |
 | `interruptores` | Los botones de su fila, hasta 6 (mismos ids que los de abajo). Usan los colores `encendido`/`apagado` y la forma `interruptor` |
 | `brillo` | `true` o `false`: la barra de brillo debajo de los botones (con el `estiloBrillo` del panel) |
+| `enCurso` | `true` o `false`: lo que suena (con sus botones) y lo que está pasando en otras apps (un viaje, la navegación, una descarga) |
 | `notificaciones` | Cuántas de las últimas notificaciones muestra (`0` a `6`, `0` = ninguna) |
 
 Quien use el tema puede apagar el mini o elegir otros botones en
@@ -142,6 +154,7 @@ Quien use el tema puede apagar el mini o elegir otros botones en
 | `brillo` | Barra de brillo y brillo automático |
 | `interruptores` | La cuadrícula de botones |
 | `multimedia` | Lo que está sonando (cualquier app): portada, anterior, pausa, siguiente |
+| `encurso` | Lo que está pasando en otras apps (un viaje de Uber, la navegación, una descarga, un temporizador), con su progreso; tocar abre la app. Sin nada en curso no ocupa lugar |
 | `bateria` | Nivel, cómo carga, cuánto falta para llenarse, temperatura, aviso de límite |
 | `perfiles` | Los perfiles de Camstyling para elegir uno a mano |
 | `volumen` | Barras de volumen de música y de timbre |
@@ -156,7 +169,8 @@ Quien use el tema puede apagar el mini o elegir otros botones en
 | `nomolestar` | "No molestar" (con el acceso de Perfiles) |
 | `sonido` | Sonido, vibrar, silencio |
 | `rotacion` | Girar la pantalla sola |
-| `ubicacion`, `modoavion`, `oscuro` | Muestra el estado y abre su ajuste |
+| `ubicacion`, `modoavion`, `oscuro`, `nfc`, `ahorro` | Muestra el estado y abre su ajuste (`ahorro` = ahorro de batería) |
+| `compartir`, `transmitir` | Abre el ajuste de compartir internet (zona Wi-Fi) o el de transmitir a otra pantalla |
 | `atenuar` | **Atenuar más**: oscurece la pantalla por debajo del brillo mínimo |
 | `perfil` | Pasa al siguiente perfil de Camstyling |
 | `captura` | Captura de pantalla |
@@ -164,8 +178,53 @@ Quien use el tema puede apagar el mini o elegir otros botones en
 | `fondo` | Pone otra imagen de tu carpeta de fondos |
 | `notificaciones` | Baja la barra de notificaciones del sistema |
 
+Los botones que el tema no pone en `interruptores` van igual al final, en
+las últimas páginas: así ninguno queda fuera. Quien usa el tema los puede
+ordenar o esconder en **Temas > Botones del panel** (o con el lápiz debajo
+de los botones), y eso manda sobre el orden del tema.
+
 Mantener presionado un botón abre su ajuste del sistema. `atenuar`,
 `captura` y `bloquear` necesitan el servicio de accesibilidad de Camstyling.
+
+#### iconosEstado
+
+```json
+"iconosEstado": {
+  "bateria": {
+    "baja": "imagenes/bateria-baja.png",
+    "media": "imagenes/bateria-media.png",
+    "alta": "imagenes/bateria-alta.png",
+    "cargando": "imagenes/bateria-cargando.png"
+  },
+  "wifi": ["imagenes/wifi-0.png", "imagenes/wifi-1.png", "imagenes/wifi-2.png", "imagenes/wifi-3.png", "imagenes/wifi-4.png"],
+  "datos": ["imagenes/senal-0.png", "imagenes/senal-1.png", "imagenes/senal-2.png", "imagenes/senal-3.png", "imagenes/senal-4.png"]
+}
+```
+
+- `bateria`: va en la pieza `bateria`, junto al porcentaje. `baja` es hasta
+  el 20 %, `media` hasta el 60 %, `alta` lo demás y `cargando` mientras carga.
+- `wifi` y `datos`: una imagen por nivel de señal, de 0 (nada) a 4 (llena).
+  Se ven en los botones `wifi` y `datos` cuando están prendidos (encima de
+  `iconosInterruptores`). También sirve un objeto: `{"0": ..., "4": ...}`.
+- Si falta un nivel se usa el más cercano; puede traer solo algunos.
+
+### reloj
+
+La hora y la fecha del inicio y del panel.
+
+| Clave | Qué hace |
+|---|---|
+| `formatoHora` | Formato de la hora con el teléfono en 12 horas: `"h:mm"` (por defecto), `"hh:mm"`, `"h:mm a"` |
+| `formatoHora24` | Con el teléfono en 24 horas: `"H:mm"` (por defecto), `"HH:mm"` |
+| `formatoFecha` | Formato de la fecha: `"EEEE d 'de' MMMM"` (por defecto, "lunes 18 de diciembre"). `EEEE` = día, `EEE` = día corto, `d` = número, `MMMM` = mes, `MMM` = mes corto, `yyyy` = año; el texto fijo va entre comillas simples |
+| `mostrarFecha` | `true` o `false` |
+| `mayusculas` | `true` para todo en mayúsculas |
+| `tamanoFecha` | Tamaño de la fecha en el inicio (10 a 40, por defecto 16). El de la hora es `inicio.tamanoReloj` |
+| `tamanoPanel` | Tamaño de la hora en el panel (16 a 72, por defecto 36) |
+| `color`, `colorFecha` | Colores de la hora y la fecha en el inicio, o `null` para `textoInicio` |
+| `coloresEnPanel` | `true` para usar `color` y `colorFecha` también en el panel (si no, el panel usa `texto` y `textoSuave`) |
+
+La letra de la hora es `letra.reloj` y su grosor `letra.pesoReloj`.
 
 ### inicio
 
@@ -181,6 +240,26 @@ Mantener presionado un botón abre su ajuste del sistema. `atenuar`,
 - `fondoCajon`: imagen de fondo del cajón de apps (encima del color `cajon`).
 - `fondoPantalla`: un fondo de pantalla que trae el tema. No se pone solo:
   en **Temas** sale el botón **Poner su fondo de pantalla** (inicio y bloqueo).
+- `fondosPorHora`: fondos que cambian solos en la mañana, la tarde y la
+  noche. Cada parte empieza a su hora (`"desde"`, en 24 horas) y dura hasta
+  la siguiente:
+
+```json
+"fondosPorHora": {
+  "activo": true,
+  "pantalla": "las_dos",
+  "manana": { "desde": "06:00", "imagen": "imagenes/manana.jpg" },
+  "tarde": { "desde": "13:00", "imagen": "imagenes/tarde.jpg" },
+  "noche": { "desde": "19:30", "imagen": "imagenes/noche.jpg" }
+}
+```
+
+  `pantalla` es `"las_dos"`, `"inicio"` o `"bloqueo"`. Una parte sin imagen
+  deja la que estaba. El cambio lo hace Android a esa hora (puede tardar unos
+  minutos si el teléfono duerme), sin nada prendido. Mientras el tema en uso
+  tenga fondos por hora, el cambio con fotos de una carpeta (**Temas > Fondo de
+  pantalla**) queda en pausa. Las horas y las imágenes se cambian en
+  **Temas > Editar > Fondos por hora**.
 
 ### iconos
 
@@ -192,6 +271,22 @@ Mantener presionado un botón abre su ajuste del sistema. `atenuar`,
 - `fondoCarpeta`: imagen de fondo del ícono de las carpetas, detrás de las
   apps chiquitas (encima del color `carpeta`). Una carpeta con ícono propio
   usa el suyo.
+- `apps`: un ícono propio por app, por su nombre de paquete:
+  `{"com.whatsapp": "iconos/whatsapp.png"}` (o por actividad,
+  `"paquete/clase"`). Mandan sobre el paquete de íconos; el ícono que la
+  persona le puso a mano a una app manda sobre el del tema. En
+  **Temas > Editar > Íconos de las apps**, **Copiar mis íconos al tema** guarda
+  ahí los que pusiste a mano, para que viajen en el .zip.
+
+Los colores de las carpetas son `carpeta` y `carpetaAbierta` (en `colores`)
+y sus esquinas `formas.carpeta`.
+
+### Todo en un .zip
+
+**Temas > Exportar el actual (.zip)** guarda el tema completo: tema.json,
+las imágenes (fondo de pantalla, fondos por hora, panel, dock, cajón,
+carpetas, botones, íconos de estado), los íconos de las apps y las letras.
+Las imágenes que el editor reemplazó y nada usa ya no se incluyen.
 
 ### Tamaños recomendados de las imágenes
 
@@ -204,6 +299,9 @@ Mantener presionado un botón abre su ajuste del sistema. `atenuar`,
 | `adorno` | franja 4:1, fondo transparente | 1200 × 300 |
 | `calcomania` | cuadrada, fondo transparente | 512 × 512 |
 | `iconosInterruptores` | cuadrada, fondo transparente | 256 × 256 |
+| `iconosEstado` | cuadrada, fondo transparente | 256 × 256 |
+| `iconos.apps` | cuadrada | 192 × 192 |
+| `fondosPorHora` | vertical 9:16 | 1080 × 1920 o más |
 | `fondoCarpeta` | cuadrada | 256 × 256 |
 
 PNG para lo que lleva transparencia; JPG o WebP para fondos (pesan menos).

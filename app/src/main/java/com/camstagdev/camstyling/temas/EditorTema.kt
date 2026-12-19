@@ -43,7 +43,9 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -59,13 +61,15 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.lanzador.Personalizados
 import com.camstagdev.camstyling.panel.Interruptores
 import com.camstagdev.camstyling.ui.Explicacion
 import com.camstagdev.camstyling.ui.Tarjeta
 import com.camstagdev.camstyling.ui.Titulo
-import org.json.JSONObject
 import java.io.File
 import kotlin.math.roundToInt
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Un color del tema que se puede cambiar: su clave en tema.json, su nombre y dónde leerlo. */
 private class ColorEditable(val clave: String, val nombre: String, val de: (Colores) -> Color)
@@ -122,8 +126,17 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
     val json = remember(id) { JSONObject(File(dir, "tema.json").readText().removePrefix("\uFEFF")) }
     var version by remember { mutableIntStateOf(0) }
     val tema = remember(version) { Tema.deJson(json.toString(), dir) }
-    var editandoColor by remember { mutableStateOf<ColorEditable?>(null) }
-    var imagenPedida by remember { mutableStateOf<Pair<String, String>?>(null) }
+    /** El color que se está eligiendo: dónde va en tema.json, su nombre y el de ahora. */
+    var editandoColor by remember { mutableStateOf<Triple<List<String>, String, Color>?>(null) }
+    /** Dónde va la imagen que se está eligiendo, como camino en tema.json (["panel", "adorno"]). */
+    var imagenPedida by remember { mutableStateOf<List<String>?>(null) }
+    /** Qué letra se está eligiendo de un archivo: "familia", "titulos" o "reloj". */
+    var letraPedida by remember { mutableStateOf("familia") }
+    /** La parte del día a la que se le está cambiando la hora. */
+    var horaPedida by remember { mutableStateOf<ParteDelDia?>(null) }
+    /** Qué grupos largos están abiertos. */
+    var abiertos by remember { mutableStateOf(setOf<String>()) }
+    fun alternar(grupo: String) { abiertos = if (grupo in abiertos) abiertos - grupo else abiertos + grupo }
 
     fun guardar() {
         runCatching { Temas.guardar(contexto, id, json) }
@@ -132,6 +145,39 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
     }
 
     fun seccion(nombre: String): JSONObject = json.optJSONObject(nombre) ?: JSONObject().also { json.put(nombre, it) }
+
+    /**
+     * Pone [valor] en un camino de tema.json (["panel", "iconosInterruptores", "wifi", "encendido"]),
+     * creando lo que falte. Un botón con una sola imagen pasa a tener las dos; una lista de niveles,
+     * a un objeto {"0": ..., "4": ...}.
+     */
+    fun ponerEn(camino: List<String>, valor: Any) {
+        var o = json
+        camino.dropLast(1).forEach { k ->
+            o = when (val v = o.opt(k)) {
+                is JSONObject -> v
+                is String -> JSONObject().put("encendido", v).put("apagado", v).also { o.put(k, it) }
+                is JSONArray -> JSONObject().also { n -> (0 until v.length()).forEach { i -> if (!v.isNull(i)) n.put(i.toString(), v.get(i)) }; o.put(k, n) }
+                else -> JSONObject().also { o.put(k, it) }
+            }
+        }
+        o.put(camino.last(), valor)
+    }
+
+    /** Lo que hay en un camino de tema.json, como texto (o null). */
+    fun leerDe(camino: List<String>): String? {
+        var v: Any? = json
+        camino.forEach { k ->
+            v = when (val actual = v) {
+                is JSONObject -> actual.opt(k)
+                is JSONArray -> k.toIntOrNull()?.let { actual.opt(it) }
+                // Un botón con una sola imagen: la misma prendido y apagado.
+                is String -> if (k == "encendido" || k == "apagado") actual else null
+                else -> null
+            }
+        }
+        return (v as? String)?.takeIf { it.isNotBlank() }
+    }
 
     /** Copia un archivo elegido dentro del tema y devuelve su ruta ("imagenes/x-123.png"). */
     fun copiar(uri: Uri, carpeta: String, nombre: String, extensionPorDefecto: String): String? = runCatching {
@@ -147,23 +193,63 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
     }.getOrNull()
 
     val elegirImagen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        val (sec, clave) = imagenPedida ?: return@rememberLauncherForActivityResult
+        val camino = imagenPedida ?: return@rememberLauncherForActivityResult
         imagenPedida = null
         if (uri == null) return@rememberLauncherForActivityResult
-        val ruta = copiar(uri, "imagenes", clave.replace('.', '-'), "png") ?: return@rememberLauncherForActivityResult
-        if (sec == "panel.iconosInterruptores") {
-            val p = seccion("panel")
-            (p.optJSONObject("iconosInterruptores") ?: JSONObject().also { p.put("iconosInterruptores", it) }).put(clave, ruta)
-        } else {
-            seccion(sec).put(clave, ruta)
-        }
+        val nombre = camino.drop(1).joinToString("-").filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+        val ruta = copiar(uri, "imagenes", nombre, "png") ?: return@rememberLauncherForActivityResult
+        ponerEn(camino, ruta)
         guardar()
     }
     val elegirLetra = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val ruta = copiar(uri, "letras", "letra", "ttf") ?: return@rememberLauncherForActivityResult
-        seccion("letra").put("familia", ruta)
+        val ruta = copiar(uri, "letras", "letra-$letraPedida", "ttf") ?: return@rememberLauncherForActivityResult
+        seccion("letra").put(letraPedida, ruta)
         guardar()
+    }
+
+    /** Copia al tema los íconos propios de las apps (los de "Cambiar ícono y nombre"), para que viajen en el .zip. */
+    fun copiarIconosPropios(): Int {
+        val propios = Personalizados(contexto).iconosDeApps()
+        if (propios.isEmpty()) return 0
+        val iconos = seccion("iconos")
+        val apps = iconos.optJSONObject("apps") ?: JSONObject().also { iconos.put("apps", it) }
+        var n = 0
+        propios.forEach { (paquete, archivo) ->
+            val ruta = "iconos/$paquete.png"
+            if (runCatching { archivo.copyTo(File(dir, ruta).apply { parentFile?.mkdirs() }, overwrite = true) }.isSuccess) {
+                apps.put(paquete, ruta)
+                n++
+            }
+        }
+        guardar()
+        return n
+    }
+
+    /** Una fila de imagen para un camino de tema.json. */
+    @Composable
+    fun Imagen(camino: List<String>, nombre: String, explicacion: String? = null) {
+        FilaImagen(
+            tema = tema, nombre = nombre, explicacion = explicacion, ruta = leerDe(camino), version = version,
+            alCambiar = { imagenPedida = camino; elegirImagen.launch(arrayOf("image/*")) },
+            alQuitar = { ponerEn(camino, JSONObject.NULL); guardar() },
+        )
+    }
+
+    /** Un grupo que se abre y se cierra, para que las listas largas no tapen todo. */
+    @Composable
+    fun Grupo(clave: String, titulo: String, explicacion: String, contenido: @Composable () -> Unit) {
+        Tarjeta {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { alternar(clave) },
+            ) {
+                Text(titulo, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(if (clave in abiertos) "Cerrar" else "Abrir", color = MaterialTheme.colorScheme.primary)
+            }
+            Explicacion(explicacion)
+            if (clave in abiertos) contenido()
+        }
     }
 
     Scaffold(
@@ -195,25 +281,86 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
             item { Titulo("Imágenes") }
             items(IMAGENES.size) { i ->
                 val im = IMAGENES[i]
-                val ruta = json.optJSONObject(im.seccion)?.let { it.textoONulo(im.clave) }
-                FilaImagen(
-                    tema = tema, nombre = im.nombre, explicacion = im.explicacion, ruta = ruta, version = version,
-                    alCambiar = { imagenPedida = im.seccion to im.clave; elegirImagen.launch(arrayOf("image/*")) },
-                    alQuitar = { json.optJSONObject(im.seccion)?.put(im.clave, JSONObject.NULL); guardar() },
-                )
+                Imagen(listOf(im.seccion, im.clave), im.nombre, im.explicacion)
             }
             item {
-                Tarjeta {
-                    Text("Íconos de los botones del panel", style = MaterialTheme.typography.titleMedium)
-                    Explicacion("Una imagen propia para cada botón (cuadrada, con fondo transparente). Los que no tengan usan su ícono normal.")
-                    val propios = json.optJSONObject("panel")?.optJSONObject("iconosInterruptores")
+                Grupo(
+                    "botones", "Íconos de los botones del panel",
+                    "Una imagen para cada botón prendido y otra apagado (cuadradas, con fondo transparente). Si pones solo una, " +
+                        "sirve para los dos. Los que no tengan usan su ícono normal.",
+                ) {
                     Interruptores.todos.values.forEach { b ->
-                        val ruta = propios?.textoONulo(b.id)
+                        val nombre = b.nombre(contexto)
+                        Imagen(listOf("panel", "iconosInterruptores", b.id, "encendido"), "$nombre · prendido")
+                        Imagen(listOf("panel", "iconosInterruptores", b.id, "apagado"), "$nombre · apagado")
+                    }
+                }
+            }
+            item {
+                Grupo(
+                    "estado", "Íconos de estado",
+                    "La batería según cuánto le queda o si está cargando, y el Wi-Fi y los datos según la señal (en sus botones, " +
+                        "cuando están prendidos). Si falta un nivel, se usa el más cercano.",
+                ) {
+                    listOf("baja" to "Batería baja (hasta 20 %)", "media" to "Batería media (hasta 60 %)", "alta" to "Batería alta", "cargando" to "Cargando")
+                        .forEach { (k, t) -> Imagen(listOf("panel", "iconosEstado", "bateria", k), t) }
+                    (0..4).forEach { n -> Imagen(listOf("panel", "iconosEstado", "wifi", n.toString()), "Wi-Fi, señal $n de 4") }
+                    (0..4).forEach { n -> Imagen(listOf("panel", "iconosEstado", "datos", n.toString()), "Datos, señal $n de 4") }
+                }
+            }
+            item {
+                Grupo(
+                    "apps", "Íconos de las apps",
+                    "Los íconos propios de cada app van dentro del tema y del .zip al exportarlo. Cámbialos manteniendo presionada " +
+                        "una app > \"Cambiar ícono y nombre\", y después cópialos aquí.",
+                ) {
+                    FilledTonalButton(onClick = {
+                        val n = copiarIconosPropios()
+                        Toast.makeText(contexto, if (n == 0) "No tienes íconos propios en las apps" else "$n íconos copiados al tema", Toast.LENGTH_SHORT).show()
+                    }) { Text("Copiar mis íconos al tema") }
+                    val apps = json.optJSONObject("iconos")?.optJSONObject("apps")
+                    val paquetes = apps?.keys()?.asSequence()?.toList()?.sorted().orEmpty()
+                    if (paquetes.isEmpty()) Explicacion("El tema todavía no trae íconos de apps.")
+                    paquetes.forEach { paquete ->
+                        val nombre = remember(paquete) {
+                            runCatching { contexto.packageManager.getApplicationLabel(contexto.packageManager.getApplicationInfo(paquete, 0)).toString() }
+                                .getOrDefault(paquete)
+                        }
                         FilaImagen(
-                            tema = tema, nombre = b.nombre(contexto), explicacion = null, ruta = ruta, version = version,
-                            alCambiar = { imagenPedida = "panel.iconosInterruptores" to b.id; elegirImagen.launch(arrayOf("image/*")) },
-                            alQuitar = { propios?.remove(b.id); guardar() },
+                            tema = tema, nombre = nombre, explicacion = null, ruta = apps?.textoONulo(paquete), version = version,
+                            alCambiar = { imagenPedida = listOf("iconos", "apps", paquete); elegirImagen.launch(arrayOf("image/*")) },
+                            alQuitar = { apps?.remove(paquete); guardar() },
                         )
+                    }
+                }
+            }
+
+            item { Titulo("Fondos por hora") }
+            item {
+                Tarjeta {
+                    val fh = tema.inicio.fondosPorHora
+                    Interruptor("Cambiar el fondo en la mañana, la tarde y la noche", fh.activo) {
+                        ponerEn(listOf("inicio", "fondosPorHora", "activo"), it); guardar()
+                    }
+                    Explicacion(
+                        "Cada parte empieza a la hora que elijas y dura hasta la siguiente. El cambio lo hace Android a esa hora, " +
+                            "sin nada prendido. Mientras esté activo, el cambio con fotos de una carpeta queda en pausa.",
+                    )
+                    Text("Dónde se pone", style = MaterialTheme.typography.bodyLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("las_dos" to "Inicio y bloqueo", "inicio" to "Solo inicio", "bloqueo" to "Solo bloqueo").forEach { (v, t) ->
+                            FilterChip(selected = fh.pantalla == v, onClick = { ponerEn(listOf("inicio", "fondosPorHora", "pantalla"), v); guardar() }, label = { Text(t) })
+                        }
+                    }
+                    ParteDelDia.entries.forEach { parte ->
+                        val f = fh.franjas[parte]
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                            Text(parte.nombre, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            OutlinedButton(onClick = { horaPedida = parte }) {
+                                Text("Desde las ${FondosPorHora.textoDe(f?.desde ?: parte.desdePorDefecto)}")
+                            }
+                        }
+                        Imagen(listOf("inicio", "fondosPorHora", parte.clave, "imagen"), "Fondo de la ${parte.nombre.lowercase()}", "Vertical 9:16.")
                     }
                 }
             }
@@ -225,7 +372,8 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
                     COLORES.forEach { c ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { editandoColor = c }.padding(vertical = 6.dp),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .clickable { editandoColor = Triple(listOf("colores", c.clave), c.nombre, c.de(tema.colores)) }.padding(vertical = 6.dp),
                         ) {
                             Muestra(c.de(tema.colores), 28)
                             Spacer(Modifier.width(12.dp))
@@ -268,12 +416,118 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
                         }
                         FilterChip(
                             selected = tema.letra.familia !in listOf("sans", "serif", "mono"),
-                            onClick = { elegirLetra.launch(arrayOf("font/*", "application/x-font-ttf", "application/octet-stream")) },
+                            onClick = { letraPedida = "familia"; elegirLetra.launch(arrayOf("font/*", "application/x-font-ttf", "application/octet-stream")) },
                             label = { Text("Un archivo (.ttf/.otf)") },
                         )
                     }
                     Deslizador("Tamaño", (tema.letra.escala * 100).roundToInt(), 70, 150, "%") {
                         seccion("letra").put("escala", it / 100.0); guardar()
+                    }
+                    listOf("titulos" to "Títulos", "reloj" to "Hora").forEach { (clave, nombre) ->
+                        val actual = if (clave == "titulos") tema.letra.titulos else tema.letra.reloj
+                        Text(
+                            "$nombre: " + (actual?.let { nombreDeLetra(tema, it) } ?: "la misma"),
+                            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = familiaDe(tema, actual ?: tema.letra.familia)),
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = actual == null, onClick = { seccion("letra").put(clave, JSONObject.NULL); guardar() }, label = { Text("La misma") })
+                            listOf("sans" to "Sans", "serif" to "Serif", "mono" to "Mono").forEach { (v, t) ->
+                                FilterChip(selected = actual == v, onClick = { seccion("letra").put(clave, v); guardar() }, label = { Text(t) })
+                            }
+                            FilterChip(
+                                selected = actual != null && actual !in listOf("sans", "serif", "mono"),
+                                onClick = { letraPedida = clave; elegirLetra.launch(arrayOf("font/*", "application/x-font-ttf", "application/octet-stream")) },
+                                label = { Text("Un archivo") },
+                            )
+                        }
+                    }
+                    Interruptor("Grosor propio para la hora", tema.letra.pesoReloj != null) {
+                        seccion("letra").put("pesoReloj", if (it) 300 else JSONObject.NULL); guardar()
+                    }
+                    tema.letra.pesoReloj?.let { peso ->
+                        Deslizador("Grosor de la hora (100 fina, 900 negrita)", peso, 100, 900, "") {
+                            seccion("letra").put("pesoReloj", (it + 50) / 100 * 100); guardar()
+                        }
+                    }
+                }
+            }
+
+            item { Titulo("Reloj y fecha") }
+            item {
+                Tarjeta {
+                    val r = tema.reloj
+                    Text("Hora", style = MaterialTheme.typography.bodyLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            Triple("h:mm", "H:mm", "9:41"), Triple("hh:mm", "HH:mm", "09:41"),
+                            Triple("h:mm a", "H:mm", "9:41 a. m."), Triple("h.mm", "H.mm", "9.41"),
+                        ).forEach { (f12, f24, t) ->
+                            FilterChip(selected = r.formatoHora == f12, onClick = {
+                                seccion("reloj").put("formatoHora", f12).put("formatoHora24", f24); guardar()
+                            }, label = { Text(t) })
+                        }
+                    }
+                    Text("Fecha", style = MaterialTheme.typography.bodyLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            "EEEE d 'de' MMMM" to "lunes 18 de diciembre", "EEE d MMM" to "lun 18 dic",
+                            "d/MM/yyyy" to "18/12/2026", "EEEE" to "lunes", "d 'de' MMMM, yyyy" to "18 de diciembre, 2026",
+                        ).forEach { (f, t) ->
+                            FilterChip(selected = r.formatoFecha == f, onClick = { seccion("reloj").put("formatoFecha", f); guardar() }, label = { Text(t) })
+                        }
+                    }
+                    var propio by remember(id, version) { mutableStateOf(r.formatoFecha) }
+                    OutlinedTextField(
+                        value = propio, onValueChange = { propio = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Fecha a tu manera (EEEE = día, d = número, MMMM = mes, yyyy = año)") },
+                    )
+                    TextButton(onClick = { seccion("reloj").put("formatoFecha", propio.ifBlank { "EEEE d 'de' MMMM" }); guardar() }) { Text("Usar este formato") }
+                    Interruptor("Mostrar la fecha", r.mostrarFecha) { seccion("reloj").put("mostrarFecha", it); guardar() }
+                    Interruptor("Todo en mayúsculas", r.mayusculas) { seccion("reloj").put("mayusculas", it); guardar() }
+                    Deslizador("Tamaño de la fecha (inicio)", r.tamanoFecha, 10, 40, "") { seccion("reloj").put("tamanoFecha", it); guardar() }
+                    Deslizador("Tamaño de la hora en el panel", r.tamanoPanel, 16, 72, "") { seccion("reloj").put("tamanoPanel", it); guardar() }
+                    listOf(
+                        Triple("color", "Color de la hora", r.color ?: tema.colores.textoInicio),
+                        Triple("colorFecha", "Color de la fecha", r.colorFecha ?: r.color ?: tema.colores.textoInicio),
+                    ).forEach { (clave, nombre, color) ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .clickable { editandoColor = Triple(listOf("reloj", clave), nombre, color) }.padding(vertical = 6.dp),
+                        ) {
+                            Muestra(color, 28)
+                            Spacer(Modifier.width(12.dp))
+                            Text(nombre, Modifier.weight(1f))
+                            if (seccion("reloj").textoONulo(clave) != null) {
+                                TextButton(onClick = { seccion("reloj").put(clave, JSONObject.NULL); guardar() }) { Text("El de siempre") }
+                            }
+                        }
+                    }
+                    Interruptor("Esos colores también en el panel", r.coloresEnPanel) { seccion("reloj").put("coloresEnPanel", it); guardar() }
+                }
+            }
+
+            item { Titulo("Animaciones") }
+            item {
+                Tarjeta {
+                    val p = tema.panel
+                    Text("Cómo entra el panel", style = MaterialTheme.typography.bodyLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            AnimacionPanel.DESLIZAR to "Deslizar", AnimacionPanel.REBOTE to "Deslizar con rebote",
+                            AnimacionPanel.DESVANECER to "Aparecer", AnimacionPanel.ESCALA to "Crecer",
+                        ).forEach { (v, t) ->
+                            FilterChip(selected = p.animacion == v, onClick = { seccion("panel").put("animacion", v.name.lowercase()); guardar() }, label = { Text(t) })
+                        }
+                    }
+                    Text("Al tocar un botón del panel", style = MaterialTheme.typography.bodyLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            AnimacionBotones.NINGUNA to "Nada", AnimacionBotones.ENCOGER to "Se hunde",
+                            AnimacionBotones.REBOTE to "Rebota", AnimacionBotones.BRILLO to "Destella",
+                        ).forEach { (v, t) ->
+                            FilterChip(selected = p.animacionBotones == v, onClick = { seccion("panel").put("animacionBotones", v.name.lowercase()); guardar() }, label = { Text(t) })
+                        }
                     }
                 }
             }
@@ -321,16 +575,34 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
         }
     }
 
-    editandoColor?.let { c ->
+    editandoColor?.let { (camino, nombre, inicial) ->
         DialogoColor(
-            nombre = c.nombre,
-            inicial = c.de(tema.colores),
+            nombre = nombre,
+            inicial = inicial,
             alCancelar = { editandoColor = null },
             alAceptar = { color ->
-                seccion("colores").put(c.clave, hex(color))
+                ponerEn(camino, hex(color))
                 editandoColor = null
                 guardar()
             },
+        )
+    }
+
+    horaPedida?.let { parte ->
+        val desde = tema.inicio.fondosPorHora.franjas[parte]?.desde ?: parte.desdePorDefecto
+        val estado = rememberTimePickerState(initialHour = desde / 60, initialMinute = desde % 60, is24Hour = true)
+        AlertDialog(
+            onDismissRequest = { horaPedida = null },
+            title = { Text("${parte.nombre}: desde qué hora") },
+            text = { TimePicker(state = estado) },
+            confirmButton = {
+                TextButton(onClick = {
+                    ponerEn(listOf("inicio", "fondosPorHora", parte.clave, "desde"), FondosPorHora.textoDe(estado.hour * 60 + estado.minute))
+                    horaPedida = null
+                    guardar()
+                }) { Text("Listo") }
+            },
+            dismissButton = { TextButton(onClick = { horaPedida = null }) { Text("Cancelar") } },
         )
     }
 }

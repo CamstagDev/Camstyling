@@ -44,14 +44,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.temas.FondosDelTema
 import com.camstagdev.camstyling.ui.Explicacion
 import com.camstagdev.camstyling.ui.Modulo
 import com.camstagdev.camstyling.ui.Tarjeta
 import com.camstagdev.camstyling.ui.Titulo
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 @Composable
 fun PantallaFondos(alVolver: () -> Unit) {
@@ -139,6 +140,17 @@ fun PantallaFondos(alVolver: () -> Unit) {
             modifier = Modifier.padding(margen),
         ) {
             item { Explicacion(Modulo.FONDOS.descripcion) }
+            if (FondosDelTema.controlaElFondo(contexto)) {
+                item {
+                    Tarjeta {
+                        Text("El tema en uso pone el fondo", style = MaterialTheme.typography.titleMedium)
+                        Explicacion(
+                            "Trae fondos por hora (mañana, tarde y noche), así que el cambio automático con fotos de una carpeta " +
+                                "queda en pausa. Se apagan en Temas > Editar > Fondos por hora.",
+                        )
+                    }
+                }
+            }
             item {
                 Tarjeta {
                     Text("Dónde se pone", style = MaterialTheme.typography.titleMedium)

@@ -22,6 +22,7 @@ data class Tema(
     val panel: AjustesPanel,
     val inicio: AjustesInicio,
     val iconos: Iconos,
+    val reloj: AjustesReloj,
     val carpeta: File?,
 ) {
     /** Un archivo del tema, por su ruta dentro del tema ("imagenes/fondo.png"). Nunca sale de su carpeta. */
@@ -51,6 +52,7 @@ data class Tema(
                 panel = j.optJSONObject("panel")?.let(AjustesPanel::deJson) ?: AjustesPanel(),
                 inicio = j.optJSONObject("inicio")?.let(AjustesInicio::deJson) ?: AjustesInicio(),
                 iconos = j.optJSONObject("iconos")?.let(Iconos::deJson) ?: Iconos(),
+                reloj = j.optJSONObject("reloj")?.let(AjustesReloj::deJson) ?: AjustesReloj(),
                 carpeta = carpeta,
             )
         }
@@ -133,12 +135,28 @@ data class Formas(
 /**
  * "sans", "serif", "mono" o un archivo .ttf/.otf del tema ("letras/mia.ttf").
  * [familia] ya viene normalizada: los nombres conocidos en minúsculas.
+ * [titulos] y [reloj] son otras familias para los títulos y para la hora
+ * (null = la misma [familia]); [pesoReloj] es el grosor de la hora, de 100
+ * (finísima) a 900 (negrita), o null para el de siempre.
  */
-data class Letra(val familia: String = "sans", val escala: Float = 1f) {
+data class Letra(
+    val familia: String = "sans",
+    val escala: Float = 1f,
+    val titulos: String? = null,
+    val reloj: String? = null,
+    val pesoReloj: Int? = null,
+) {
+    /** La familia de los títulos y la de la hora, ya resueltas. */
+    val familiaTitulos: String get() = titulos ?: familia
+    val familiaReloj: String get() = reloj ?: familia
+
     companion object {
         fun deJson(j: JSONObject) = Letra(
-            normalizar(j.optString("familia", j.optString("fuente", "sans"))),
-            j.optDouble("escala", 1.0).toFloat().coerceIn(0.7f, 1.5f),
+            familia = normalizar(j.optString("familia", j.optString("fuente", "sans"))),
+            escala = j.optDouble("escala", 1.0).toFloat().coerceIn(0.7f, 1.5f),
+            titulos = j.textoONulo("titulos")?.let(::normalizar),
+            reloj = j.textoONulo("reloj")?.let(::normalizar),
+            pesoReloj = if (j.has("pesoReloj") && !j.isNull("pesoReloj")) (j.optInt("pesoReloj", 400) / 100 * 100).coerceIn(100, 900) else null,
         )
 
         /** "letra" puede ser un objeto ({"familia": "serif"}) o solo el nombre ("serif"). */
@@ -165,6 +183,61 @@ data class Letra(val familia: String = "sans", val escala: Float = 1f) {
 enum class EstiloBrillo { GRUESO, BARRA, MINIMO }
 enum class EstiloBateria { BARRA, ANILLO, TEXTO }
 
+/** Cómo entra el panel al bajarlo. */
+enum class AnimacionPanel { DESLIZAR, DESVANECER, ESCALA, REBOTE }
+
+/** Qué hacen los botones del panel al tocarlos. */
+enum class AnimacionBotones { NINGUNA, ENCOGER, REBOTE, BRILLO }
+
+/** Las imágenes de un botón del panel: prendido y apagado (si falta una, se usa la otra). */
+data class ImagenesBoton(val encendido: String?, val apagado: String?) {
+    fun para(prendido: Boolean?): String? = if (prendido == true) encendido ?: apagado else apagado ?: encendido
+}
+
+/**
+ * Íconos de estado del panel. [bateria]: "baja" (hasta 20 %), "media"
+ * (hasta 60 %), "alta" y "cargando". [wifi] y [datos]: una imagen por
+ * nivel de señal, de 0 (nada) a 4 (llena).
+ */
+data class IconosEstado(
+    val bateria: Map<String, String> = emptyMap(),
+    val wifi: List<String?> = emptyList(),
+    val datos: List<String?> = emptyList(),
+) {
+    fun deBateria(nivel: Int, cargando: Boolean): String? =
+        (if (cargando) bateria["cargando"] else null) ?: bateria[
+            when {
+                nivel <= 20 -> "baja"
+                nivel <= 60 -> "media"
+                else -> "alta"
+            },
+        ]
+
+    /** La imagen del nivel [nivel] (0 a 4); si falta, la del nivel más cercano que haya. */
+    fun deSenal(lista: List<String?>, nivel: Int): String? {
+        if (lista.none { it != null }) return null
+        val n = nivel.coerceIn(0, 4)
+        return (0..4).sortedBy { kotlin.math.abs(it - n) * 2 + if (it > n) 1 else 0 }.firstNotNullOfOrNull { lista.getOrNull(it) }
+    }
+
+    companion object {
+        fun deJson(j: JSONObject): IconosEstado {
+            fun niveles(v: Any?): List<String?> = when (v) {
+                is JSONArray -> (0 until minOf(v.length(), 5)).map { i -> v.optString(i).takeIf { it.isNotBlank() && !v.isNull(i) } }
+                is JSONObject -> (0..4).map { v.textoONulo(it.toString()) }
+                else -> emptyList()
+            }
+            return IconosEstado(
+                bateria = j.optJSONObject("bateria")?.let { o ->
+                    listOf("baja", "media", "alta", "cargando").mapNotNull { k -> o.textoONulo(k)?.let { k to it } }.toMap()
+                } ?: emptyMap(),
+                wifi = niveles(j.opt("wifi")),
+                datos = niveles(j.opt("datos")),
+            )
+        }
+    }
+}
+
 /** Qué muestra el panel, en qué orden y cómo. */
 data class AjustesPanel(
     val piezas: List<String> = listOf("encabezado", "brillo", "interruptores", "multimedia", "encurso", "bateria", "perfiles", "volumen", "notificaciones"),
@@ -188,8 +261,14 @@ data class AjustesPanel(
     val adorno: String? = null,
     /** Alto del adorno, en dp. */
     val altoAdorno: Int = 72,
-    /** Imágenes propias para los botones, por id: {"wifi": "imagenes/wifi.png"}. */
-    val iconosInterruptores: Map<String, String> = emptyMap(),
+    /**
+     * Imágenes propias para los botones, por id: {"wifi": "imagenes/wifi.png"}
+     * o, distintas prendido y apagado, {"wifi": {"encendido": ..., "apagado": ...}}.
+     */
+    val iconosInterruptores: Map<String, ImagenesBoton> = emptyMap(),
+    val animacion: AnimacionPanel = AnimacionPanel.DESLIZAR,
+    val animacionBotones: AnimacionBotones = AnimacionBotones.NINGUNA,
+    val iconosEstado: IconosEstado = IconosEstado(),
 ) {
     companion object {
         fun deJson(j: JSONObject): AjustesPanel {
@@ -212,8 +291,17 @@ data class AjustesPanel(
                 adorno = j.textoONulo("adorno"),
                 altoAdorno = j.optInt("altoAdorno", 72).coerceIn(24, 240),
                 iconosInterruptores = j.optJSONObject("iconosInterruptores")?.let { o ->
-                    o.keys().asSequence().mapNotNull { k -> o.textoONulo(k)?.let { k.trim().lowercase() to it } }.toMap()
+                    o.keys().asSequence().mapNotNull { k ->
+                        val imagenes = when (val v = o.opt(k)) {
+                            is JSONObject -> ImagenesBoton(v.textoONulo("encendido"), v.textoONulo("apagado"))
+                            else -> o.textoONulo(k)?.let { ImagenesBoton(it, it) }
+                        }
+                        imagenes?.takeIf { it.encendido != null || it.apagado != null }?.let { k.trim().lowercase() to it }
+                    }.toMap()
                 } ?: emptyMap(),
+                animacion = j.enumeracion("animacion", b.animacion),
+                animacionBotones = j.enumeracion("animacionBotones", b.animacionBotones),
+                iconosEstado = j.optJSONObject("iconosEstado")?.let(IconosEstado::deJson) ?: IconosEstado(),
             )
         }
     }
@@ -270,6 +358,8 @@ data class AjustesInicio(
     val fondoCajon: String? = null,
     /** Fondo de pantalla que trae el tema: en Temas se pone con un botón. */
     val fondoPantalla: String? = null,
+    /** Fondos que cambian solos en la mañana, la tarde y la noche. */
+    val fondosPorHora: FondosPorHora = FondosPorHora(),
 ) {
     companion object {
         fun deJson(j: JSONObject) = AjustesInicio(
@@ -281,7 +371,109 @@ data class AjustesInicio(
             fondoDock = j.textoONulo("fondoDock"),
             fondoCajon = j.textoONulo("fondoCajon"),
             fondoPantalla = j.textoONulo("fondoPantalla"),
+            fondosPorHora = j.optJSONObject("fondosPorHora")?.let(FondosPorHora::deJson) ?: FondosPorHora(),
         )
+    }
+}
+
+/** Las tres partes del día de los fondos por hora, en orden. */
+enum class ParteDelDia(val clave: String, val nombre: String, val desdePorDefecto: Int) {
+    MANANA("manana", "Mañana", 6 * 60),
+    TARDE("tarde", "Tarde", 13 * 60),
+    NOCHE("noche", "Noche", 19 * 60),
+}
+
+/** Una parte del día: desde qué minuto del día empieza (0 a 1439) y su imagen dentro del tema. */
+data class FranjaDeFondo(val desde: Int, val imagen: String?)
+
+/**
+ * Fondos por hora: el tema pone solo una imagen en la mañana, otra en la
+ * tarde y otra en la noche; cada parte dura hasta que empieza la siguiente.
+ * [pantalla] es "inicio", "bloqueo" o "las_dos".
+ */
+data class FondosPorHora(
+    val activo: Boolean = false,
+    val pantalla: String = "las_dos",
+    val franjas: Map<ParteDelDia, FranjaDeFondo> = ParteDelDia.entries.associateWith { FranjaDeFondo(it.desdePorDefecto, null) },
+) {
+    /** Si de verdad hay algo que poner. */
+    val enUso: Boolean get() = activo && franjas.values.any { it.imagen != null }
+
+    /** Las partes ordenadas por la hora en que empiezan. */
+    private val ordenadas get() = franjas.entries.sortedBy { it.value.desde }
+
+    /** La parte del día del minuto [minuto]: la última que ya empezó (antes de la primera, la de la noche anterior). */
+    fun parteDe(minuto: Int): ParteDelDia = ordenadas.lastOrNull { it.value.desde <= minuto }?.key ?: ordenadas.last().key
+
+    /** Cuántos minutos faltan para que empiece la próxima parte (1 a 1440). */
+    fun minutosHastaElCambio(minuto: Int): Int {
+        val proxima = ordenadas.firstOrNull { it.value.desde > minuto }?.value?.desde ?: (ordenadas.first().value.desde + 24 * 60)
+        return (proxima - minuto).coerceIn(1, 24 * 60)
+    }
+
+    companion object {
+        /** "07:30" o un número de minutos. */
+        fun minutoDe(v: Any?, porDefecto: Int): Int {
+            val minuto = when (v) {
+                is Number -> v.toInt()
+                is String -> {
+                    val partes = v.trim().split(':')
+                    val h = partes.getOrNull(0)?.toIntOrNull() ?: return porDefecto
+                    h * 60 + (partes.getOrNull(1)?.toIntOrNull() ?: 0)
+                }
+                else -> porDefecto
+            }
+            return minuto.coerceIn(0, 24 * 60 - 1)
+        }
+
+        fun textoDe(minuto: Int) = "%02d:%02d".format(minuto / 60, minuto % 60)
+
+        fun deJson(j: JSONObject) = FondosPorHora(
+            activo = j.optBoolean("activo", true),
+            pantalla = j.textoONulo("pantalla")?.lowercase() ?: "las_dos",
+            franjas = ParteDelDia.entries.associateWith { p ->
+                val o = j.optJSONObject(p.clave)
+                FranjaDeFondo(minutoDe(o?.opt("desde"), p.desdePorDefecto), o?.textoONulo("imagen"))
+            },
+        )
+    }
+}
+
+/**
+ * La hora y la fecha, en el inicio y en el panel. Los formatos son los de
+ * Android ("h:mm", "EEEE d 'de' MMMM"); los colores, null para los de
+ * siempre ("textoInicio" en el inicio, "texto" y "textoSuave" en el panel).
+ */
+data class AjustesReloj(
+    val formatoHora: String = "h:mm",
+    val formatoHora24: String = "H:mm",
+    val formatoFecha: String = "EEEE d 'de' MMMM",
+    val mayusculas: Boolean = false,
+    val mostrarFecha: Boolean = true,
+    val tamanoFecha: Int = 16,
+    val color: Color? = null,
+    val colorFecha: Color? = null,
+    /** Tamaño de la hora en el panel, en sp. */
+    val tamanoPanel: Int = 36,
+    /** Si el panel usa también los colores [color] y [colorFecha]. */
+    val coloresEnPanel: Boolean = false,
+) {
+    companion object {
+        fun deJson(j: JSONObject): AjustesReloj {
+            val b = AjustesReloj()
+            return AjustesReloj(
+                formatoHora = j.textoONulo("formatoHora") ?: b.formatoHora,
+                formatoHora24 = j.textoONulo("formatoHora24") ?: j.textoONulo("formatoHora")?.replace('h', 'H') ?: b.formatoHora24,
+                formatoFecha = j.textoONulo("formatoFecha") ?: b.formatoFecha,
+                mayusculas = j.optBoolean("mayusculas", false),
+                mostrarFecha = j.optBoolean("mostrarFecha", true),
+                tamanoFecha = j.optInt("tamanoFecha", 16).coerceIn(10, 40),
+                color = j.colorONulo("color"),
+                colorFecha = j.colorONulo("colorFecha"),
+                tamanoPanel = j.optInt("tamanoPanel", 36).coerceIn(16, 72),
+                coloresEnPanel = j.optBoolean("coloresEnPanel", false),
+            )
+        }
     }
 }
 
@@ -295,9 +487,14 @@ data class Iconos(
     val forma: String? = null,
     /** Imagen de fondo del ícono de las carpetas (va encima del color "carpeta"). */
     val fondoCarpeta: String? = null,
+    /** Un ícono propio por app: {"com.whatsapp": "iconos/whatsapp.png"} (o por actividad, "paquete/clase"). */
+    val apps: Map<String, String> = emptyMap(),
 ) {
     companion object {
-        fun deJson(j: JSONObject) = Iconos(j.textoONulo("paquete"), j.textoONulo("forma"), j.textoONulo("fondoCarpeta"))
+        fun deJson(j: JSONObject) = Iconos(
+            j.textoONulo("paquete"), j.textoONulo("forma"), j.textoONulo("fondoCarpeta"),
+            apps = j.optJSONObject("apps")?.let { o -> o.keys().asSequence().mapNotNull { k -> o.textoONulo(k)?.let { k.trim() to it } }.toMap() } ?: emptyMap(),
+        )
     }
 }
 
@@ -310,12 +507,14 @@ private inline fun <reified T : Enum<T>> JSONObject.enumeracion(nombre: String, 
     textoONulo(nombre)?.let { v -> enumValues<T>().firstOrNull { it.name.equals(v, ignoreCase = true) } } ?: porDefecto
 
 /** "#RRGGBB" o "#AARRGGBB". Si está mal escrito, el color por defecto. */
-private fun JSONObject.color(nombre: String, porDefecto: Color): Color {
-    val t = textoONulo(nombre)?.removePrefix("#") ?: return porDefecto
-    val v = t.toLongOrNull(16) ?: return porDefecto
+private fun JSONObject.color(nombre: String, porDefecto: Color): Color = colorONulo(nombre) ?: porDefecto
+
+private fun JSONObject.colorONulo(nombre: String): Color? {
+    val t = textoONulo(nombre)?.removePrefix("#") ?: return null
+    val v = t.toLongOrNull(16) ?: return null
     return when (t.length) {
         6 -> Color(0xFF000000L or v)
         8 -> Color(v)
-        else -> porDefecto
+        else -> null
     }
 }
