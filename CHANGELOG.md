@@ -18,6 +18,12 @@ la versión nueva.
   ahí mismo y mandar la respuesta sin abrir la app (WhatsApp, Telegram,
   Gmail y cualquier app que lo ofrezca). Tocar una notificación que la app
   marca para quitarse al abrirla ahora también la quita de la barra.
+  Si se toca "Responder" en el mini, el panel se abre completo para que el
+  campo y el teclado quepan.
+- Panel: "y N más" debajo de las notificaciones de una app ahora se toca
+  para ver todas. Las notificaciones sin título ni texto muestran el
+  nombre de la app en vez de una fila en blanco, y el mini ya no queda
+  corrido cuando cambia su alto.
 
 - Panel: las imágenes propias de los botones (`iconosInterruptores` del
   tema) se ven más grandes, al 80 % del botón en vez del 60 %, para que se
