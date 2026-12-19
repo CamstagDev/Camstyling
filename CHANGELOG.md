@@ -27,7 +27,8 @@ la versión nueva.
   Atrás cierra primero el campo; al cerrar el panel la respuesta se
   descarta y el teclado no vuelve a salir solo.
 - Panel: al instalar de cero ya no quedan dos franjas invisibles arriba
-  para abrir el panel.
+  para abrir el panel, y el primer deslizamiento cuenta todo lo que bajó
+  el dedo (antes a veces no lo abría).
 
 - Panel: las imágenes propias de los botones (`iconosInterruptores` del
   tema) se ven más grandes, al 80 % del botón en vez del 60 %, para que se

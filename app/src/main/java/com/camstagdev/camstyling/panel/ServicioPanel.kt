@@ -221,7 +221,8 @@ class ServicioPanel : AccessibilityService() {
                     velocidad?.addMovement(e)
                     if (!siguiendo && e.rawY - inicioY > toque) {
                         siguiendo = true
-                        ultimoY = e.rawY
+                        // Cuenta desde donde tocó: lo que el dedo ya bajó mientras se arma el panel no se pierde.
+                        ultimoY = inicioY
                         abrirPanel(conElDedo = true)
                     }
                     if (siguiendo) {
