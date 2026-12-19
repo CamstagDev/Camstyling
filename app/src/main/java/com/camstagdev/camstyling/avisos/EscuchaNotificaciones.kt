@@ -50,9 +50,10 @@ class EscuchaNotificaciones : NotificationListenerService() {
         if (aviso.packageName == packageName) return
         val notificacion = aviso.notification
 
-        // Lo que no avisa: lo fijo (música, descargas) y los resúmenes de grupo.
+        // Lo que no avisa: lo fijo (música, descargas) y los resúmenes de grupo que repiten
+        // a sus hijas. Un resumen sin hijas (Outlook manda así cada correo) sí es el aviso.
         if (aviso.isOngoing) return
-        if (notificacion.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        if (esResumen(aviso) && !resumenSolo(aviso)) return
 
         val ranking = Ranking().takeIf { clasificacion?.getRanking(aviso.key, it) == true }
         val datos = DatosDeAviso.de(aviso)
@@ -133,9 +134,30 @@ class EscuchaNotificaciones : NotificationListenerService() {
         Recordatorio.cancelar(this, aviso.key)
     }
 
-    /** Lo que está ahora en la barra y avisa (para posponerlo desde la app). */
-    fun enLaBarra(): List<StatusBarNotification> = runCatching { activeNotifications.toList() }.getOrDefault(emptyList())
-        .filter { it.packageName != packageName && !it.isOngoing && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+    /**
+     * Lo que está ahora en la barra y avisa (el panel, los puntos, posponer).
+     * Los resúmenes de grupo se saltan solo cuando alguna notificación del
+     * mismo grupo ya se ve: hay apps (Outlook) que publican el correo
+     * únicamente como resumen, y quitarlo lo hacía desaparecer del panel.
+     */
+    fun enLaBarra(): List<StatusBarNotification> {
+        val todas = activas()
+        val conHijas = gruposConHijas(todas)
+        return todas.filter {
+            it.packageName != packageName && !it.isOngoing &&
+                (!esResumen(it) || (it.groupKey !in conHijas && tieneTexto(it)))
+        }
+    }
+
+    private fun activas(): List<StatusBarNotification> = runCatching { activeNotifications.toList() }.getOrDefault(emptyList())
+
+    /** Los grupos que tienen alguna notificación propia, aparte del resumen. */
+    private fun gruposConHijas(lista: List<StatusBarNotification>): Set<String> =
+        lista.filterNot { esResumen(it) }.map { it.groupKey }.toSet()
+
+    /** Un resumen que llega sin ninguna otra notificación de su grupo en la barra. */
+    private fun resumenSolo(aviso: StatusBarNotification): Boolean =
+        tieneTexto(aviso) && aviso.groupKey !in gruposConHijas(activas().filter { it.key != aviso.key })
 
     /**
      * Lo que está pasando ahora en otras apps (un viaje, una navegación, una
@@ -146,7 +168,7 @@ class EscuchaNotificaciones : NotificationListenerService() {
         val clasificacion = runCatching { currentRanking }.getOrNull()
         val r = Ranking()
         return runCatching { activeNotifications.toList() }.getOrDefault(emptyList())
-            .filter { it.packageName != packageName && it.isOngoing && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+            .filter { it.packageName != packageName && it.isOngoing && !esResumen(it) }
             .filterNot { esMultimedia(it.notification) }
             .filter { clasificacion == null || !clasificacion.getRanking(it.key, r) || r.importance > NotificationManager.IMPORTANCE_MIN }
             .sortedByDescending { it.postTime }
@@ -214,6 +236,25 @@ class EscuchaNotificaciones : NotificationListenerService() {
 
     companion object {
         private const val SEPARACION_MS = 1500L
+
+        fun esResumen(aviso: StatusBarNotification): Boolean =
+            aviso.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
+
+        /** El texto que se muestra de una notificación: el corto, el largo o las líneas de un resumen. */
+        fun textoDe(aviso: StatusBarNotification): String {
+            val extras = aviso.notification.extras
+            val lineas = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            return listOf(
+                extras.getCharSequence(Notification.EXTRA_TEXT),
+                extras.getCharSequence(Notification.EXTRA_BIG_TEXT),
+                lineas?.joinToString("\n"),
+                extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT),
+                extras.getCharSequence(Notification.EXTRA_SUB_TEXT),
+            ).firstOrNull { !it.isNullOrBlank() }?.toString().orEmpty()
+        }
+
+        private fun tieneTexto(aviso: StatusBarNotification): Boolean =
+            !aviso.notification.extras.getCharSequence(Notification.EXTRA_TITLE).isNullOrBlank() || textoDe(aviso).isNotBlank()
 
         /** El servicio conectado, para que el recordatorio vea si la notificación sigue en la barra. */
         @Volatile

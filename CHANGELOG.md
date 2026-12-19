@@ -6,6 +6,19 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: ya salen **todas las notificaciones**. Las apps que publican un
+  aviso solo como "resumen de grupo" (Outlook lo hace con cada correo)
+  quedaban fuera del panel aunque se vieran en la barra y en la pantalla
+  de bloqueo. Ahora un resumen se esconde solo cuando su grupo ya tiene
+  otra notificación a la vista. Esos avisos también cuentan para los
+  puntos de los íconos, el historial, los tonos, la vibración, los
+  recordatorios y la linterna.
+- Panel: cada notificación muestra **sus botones** ("Responder", "Marcar
+  como leído", "Silenciar"...). "Responder" abre un campo para escribir
+  ahí mismo y mandar la respuesta sin abrir la app (WhatsApp, Telegram,
+  Gmail y cualquier app que lo ofrezca). Tocar una notificación que la app
+  marca para quitarse al abrirla ahora también la quita de la barra.
+
 - Panel: las imágenes propias de los botones (`iconosInterruptores` del
   tema) se ven más grandes, al 80 % del botón en vez del 60 %, para que se
   noten sus detalles.
