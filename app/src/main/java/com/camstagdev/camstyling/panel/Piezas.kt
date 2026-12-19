@@ -787,6 +787,8 @@ internal fun olvidarRespuesta() {
     respuestaAbierta = null
 }
 
+internal fun hayRespuestaAbierta(): Boolean = respuestaAbierta != null
+
 /** La acción pide que se le escriba algo (Responder de WhatsApp, Telegram, Gmail...). */
 private fun aceptaTexto(accion: Notification.Action): Boolean =
     accion.remoteInputs.orEmpty().any { it.allowFreeFormInput }

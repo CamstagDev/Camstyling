@@ -119,6 +119,8 @@ class EstadoPanel(
 
     fun cerrar(velocidad: Float = 0f) {
         arrastrando = false
+        // La respuesta a medio escribir no queda abierta para la próxima vez.
+        olvidarRespuesta()
         if (!visible) return
         alcance.launch {
             avance.animateTo(0f, RESORTE, initialVelocity = velocidad)
@@ -131,6 +133,7 @@ class EstadoPanel(
     /** Cerrado al instante, sin animación (por ejemplo, al volver al inicio). */
     fun cerrarYa() {
         arrastrando = false
+        olvidarRespuesta()
         visible = false
         alcance.launch { avance.snapTo(0f) }
     }

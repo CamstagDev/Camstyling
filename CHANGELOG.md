@@ -23,7 +23,11 @@ la versión nueva.
 - Panel: "y N más" debajo de las notificaciones de una app ahora se toca
   para ver todas. Las notificaciones sin título ni texto muestran el
   nombre de la app en vez de una fila en blanco, y el mini ya no queda
-  corrido cuando cambia su alto.
+  corrido cuando cambia su alto. Con una respuesta a medio escribir,
+  Atrás cierra primero el campo; al cerrar el panel la respuesta se
+  descarta y el teclado no vuelve a salir solo.
+- Panel: al instalar de cero ya no quedan dos franjas invisibles arriba
+  para abrir el panel.
 
 - Panel: las imágenes propias de los botones (`iconosInterruptores` del
   tema) se ven más grandes, al 80 % del botón en vez del 60 %, para que se
