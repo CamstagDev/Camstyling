@@ -65,8 +65,16 @@ class EstadoPanel(
      */
     fun medir(arriba: Float, completa: Float, enMini: Float) {
         if (completa <= 0f) return
+        val antes = mini
+        val enElMini = !arrastrando && visible && antes < 1f && abs(avance.value - antes) < 0.002f && !avance.isRunning
         alto = arriba + completa
         mini = if (enMini > 0f && enMini < completa - 1f) (arriba + enMini) / alto else 1f
+        // Quieto en el mini y el contenido cambió de alto (llegó o se fue una notificación):
+        // [avance] es una fracción de [alto], así que se corre a la nueva parada para no quedar movido.
+        if (enElMini && mini < 1f && mini != antes) {
+            val nuevo = mini
+            alcance.launch { avance.snapTo(nuevo) }
+        }
     }
 
     /** El dedo se movió [dy] px (positivo = hacia abajo). */
@@ -111,6 +119,8 @@ class EstadoPanel(
 
     fun cerrar(velocidad: Float = 0f) {
         arrastrando = false
+        // La respuesta a medio escribir no queda abierta para la próxima vez.
+        olvidarRespuesta()
         if (!visible) return
         alcance.launch {
             avance.animateTo(0f, RESORTE, initialVelocity = velocidad)
@@ -123,6 +133,7 @@ class EstadoPanel(
     /** Cerrado al instante, sin animación (por ejemplo, al volver al inicio). */
     fun cerrarYa() {
         arrastrando = false
+        olvidarRespuesta()
         visible = false
         alcance.launch { avance.snapTo(0f) }
     }

@@ -194,11 +194,13 @@ class ServicioPanel : AccessibilityService() {
     /** Pone o quita la franja de arriba según los ajustes. */
     @SuppressLint("ClickableViewAccessibility")
     private fun ponerFranja() {
+        // Leer "lado" la primera vez guarda un ajuste, y eso vuelve a llamar a esta función:
+        // se lee antes de quitar la franja para que no queden dos puestas.
+        val lado = ajustes.lado
         quitar(franja)
         franja = null
         if (!ajustes.enTodoElTelefono) return
         val anchoPantalla = resources.displayMetrics.widthPixels
-        val lado = ajustes.lado
         val toque = ViewConfiguration.get(this).scaledTouchSlop
         val vista = View(this)
         var inicioY = 0f
@@ -219,7 +221,8 @@ class ServicioPanel : AccessibilityService() {
                     velocidad?.addMovement(e)
                     if (!siguiendo && e.rawY - inicioY > toque) {
                         siguiendo = true
-                        ultimoY = e.rawY
+                        // Cuenta desde donde tocó: lo que el dedo ya bajó mientras se arma el panel no se pierde.
+                        ultimoY = inicioY
                         abrirPanel(conElDedo = true)
                     }
                     if (siguiendo) {
@@ -267,7 +270,15 @@ class ServicioPanel : AccessibilityService() {
         val contenedor = object : FrameLayout(this) {
             override fun dispatchKeyEvent(evento: KeyEvent): Boolean {
                 if (evento.keyCode == KeyEvent.KEYCODE_BACK) {
-                    if (evento.action == KeyEvent.ACTION_UP) nuevo.cerrar()
+                    // Con una respuesta a medio escribir, Atrás primero cierra el campo y el teclado.
+                    if (evento.action == KeyEvent.ACTION_UP) {
+                        if (hayRespuestaAbierta()) {
+                            olvidarRespuesta()
+                            clearFocus()
+                        } else {
+                            nuevo.cerrar()
+                        }
+                    }
                     return true
                 }
                 return super.dispatchKeyEvent(evento)
@@ -296,6 +307,7 @@ class ServicioPanel : AccessibilityService() {
 
     /** Quita el panel al instante (sin animación). */
     fun cerrarPanel() {
+        olvidarRespuesta()
         quitar(panel)
         panel = null
         estado = null

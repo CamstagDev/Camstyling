@@ -3,7 +3,9 @@
 package com.camstagdev.camstyling.panel
 
 import android.app.ActivityOptions
+import android.app.Notification
 import android.app.PendingIntent
+import android.app.RemoteInput
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -19,6 +21,7 @@ import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.service.notification.StatusBarNotification
 import android.text.format.DateFormat
@@ -26,6 +29,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +47,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.BrightnessMedium
@@ -64,6 +72,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,11 +89,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,6 +125,8 @@ class ContextoPieza(
     val cerrar: () -> Unit,
     /** true si el panel está sobre otra app (servicio de accesibilidad); false si está en el inicio. */
     val enSistema: Boolean,
+    /** Pasa del mini al panel completo (por ejemplo, para escribir una respuesta con espacio). */
+    val abrirCompleto: () -> Unit = {},
 )
 
 /**
@@ -362,7 +378,7 @@ private fun AvisosMini(c: ContextoPieza, cuantas: Int) {
     if (avisos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         avisos.take(cuantas).forEach { a ->
-            key(a.key) { FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
+            key(a.key) { FilaDeAviso(a, c, enMini = true, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
         }
         if (avisos.size > cuantas) {
             Text("y ${avisos.size - cuantas} más: baja el panel para verlas", color = c.tema.colores.textoSuave, fontSize = 12.sp)
@@ -647,6 +663,7 @@ private fun Notificaciones(c: ContextoPieza) {
     val col = c.tema.colores
     val escucha = EscuchaNotificaciones.activa
     val avisos = remember(c.version, EscuchaNotificaciones.cambios) { escucha?.enLaBarra().orEmpty().sortedByDescending { it.postTime } }
+    var abiertas by remember { mutableStateOf(emptySet<String>()) }
 
     Tarjeta(c) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -664,38 +681,177 @@ private fun Notificaciones(c: ContextoPieza) {
             avisos.isEmpty() -> Text("Nada nuevo.", color = col.textoSuave)
             else -> avisos.groupBy { it.packageName }.forEach { (paquete, deApp) ->
                 Text(nombreDeApp(contexto, paquete), color = col.acento, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                deApp.take(3).forEach { a ->
+                val todas = paquete in abiertas
+                (if (todas) deApp else deApp.take(3)).forEach { a ->
                     key(a.key) { FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
                 }
-                if (deApp.size > 3) Text("y ${deApp.size - 3} más", color = col.textoSuave, fontSize = 12.sp)
+                // Tocar "y N más" muestra todas las de esa app; "Ver menos" las vuelve a juntar.
+                if (deApp.size > 3) {
+                    TextButton(onClick = { abiertas = if (todas) abiertas - paquete else abiertas + paquete }) {
+                        Text(if (todas) "Ver menos" else "y ${deApp.size - 3} más: ver todas", color = col.acento, fontSize = 12.sp)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun FilaDeAviso(a: StatusBarNotification, c: ContextoPieza, alDescartar: () -> Unit) {
+private fun FilaDeAviso(a: StatusBarNotification, c: ContextoPieza, alDescartar: () -> Unit, enMini: Boolean = false) {
     val contexto = LocalContext.current
     val col = c.tema.colores
-    val extras = a.notification.extras
-    val titulo = extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString().orEmpty()
-    val texto = extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty()
+    val notificacion = a.notification
+    val textoPropio = EscuchaNotificaciones.textoDe(a)
+    // Sin título ni texto (una notificación con diseño propio), al menos se ve de qué app es.
+    val titulo = notificacion.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        .ifBlank { if (textoPropio.isBlank()) nombreDeApp(contexto, a.packageName) else "" }
+    val texto = textoPropio.ifBlank { if (notificacion.extras.getCharSequence(Notification.EXTRA_TITLE).isNullOrBlank()) "Toca para abrir" else "" }
+    // Los botones de la app (Responder, Marcar como leído...), sin las respuestas que inventa el sistema.
+    val acciones = notificacion.actions.orEmpty().filter { accion ->
+        accion.actionIntent != null && !accion.title.isNullOrBlank() && !accion.isContextual
+    }
+    // La respuesta abierta se guarda fuera de la fila: si se empieza desde el mini, sigue en el completo.
+    val respondiendo = respuestaAbierta?.takeIf { it.clave == a.key && !enMini }?.let { acciones.getOrNull(it.indice) }
+    var enviado by remember(a.key) { mutableStateOf(false) }
     // Deslizar a un lado la descarta, como en Android; la X queda para quien prefiera el botón.
     DeslizarParaDescartar(habilitado = a.isClearable, alDescartar = alDescartar) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(col.tarjetaAlta)
-            .combinedClickable(onClick = { a.notification.contentIntent?.let { mandar(contexto, it) }; c.cerrar() })
-            .padding(start = 12.dp),
-    ) {
-        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-            if (titulo.isNotBlank()) Text(titulo, color = col.texto, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-            if (texto.isNotBlank()) Text(texto, color = col.textoSuave, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(col.tarjetaAlta)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+                .combinedClickable(onClick = {
+                    notificacion.contentIntent?.let { mandar(contexto, it) }
+                    // Como hace Android al tocarla: si la app lo pide, se quita de la barra.
+                    if (notificacion.flags and Notification.FLAG_AUTO_CANCEL != 0) {
+                        runCatching { EscuchaNotificaciones.activa?.cancelNotification(a.key) }
+                    }
+                    c.cerrar()
+                })
+                .padding(start = 12.dp),
+        ) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                if (titulo.isNotBlank()) Text(titulo, color = col.texto, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                if (texto.isNotBlank()) Text(texto, color = col.textoSuave, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                if (enviado) Text("Respuesta enviada", color = col.acento, fontSize = 12.sp)
+            }
+            if (a.isClearable) {
+                IconButton(onClick = alDescartar) { Icon(Icons.Outlined.Close, contentDescription = "Descartar", tint = col.textoSuave) }
+            }
         }
-        if (a.isClearable) {
-            IconButton(onClick = alDescartar) { Icon(Icons.Outlined.Close, contentDescription = "Descartar", tint = col.textoSuave) }
+        if (acciones.isNotEmpty() && respondiendo == null) {
+            FlowRow(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp)) {
+                acciones.forEachIndexed { indice, accion ->
+                    TextButton(onClick = {
+                        when {
+                            aceptaTexto(accion) -> {
+                                respuestaAbierta = Respuesta(a.key, indice)
+                                enviado = false
+                                // En el mini no hay lugar para el teclado: se escribe en el panel completo.
+                                if (enMini) c.abrirCompleto()
+                            }
+                            else -> {
+                                mandar(contexto, accion.actionIntent)
+                                // Si abre una pantalla de la app, el panel se quita para dejarla ver.
+                                if (Build.VERSION.SDK_INT >= 31 && accion.actionIntent.isActivity) c.cerrar() else c.refrescar()
+                            }
+                        }
+                    }) { Text(accion.title.toString(), color = col.acento, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+        }
+        respondiendo?.let { accion ->
+            CampoDeRespuesta(
+                c = c,
+                pista = accion.remoteInputs.orEmpty().firstOrNull { it.allowFreeFormInput }?.label?.toString() ?: accion.title.toString(),
+                alCancelar = { olvidarRespuesta() },
+                alEnviar = { escrito ->
+                    if (responder(contexto, accion, escrito)) {
+                        olvidarRespuesta()
+                        enviado = true
+                        c.refrescar()
+                    }
+                },
+            )
         }
     }
+    }
+}
+
+/** A qué notificación (y a cuál de sus botones) se está respondiendo ahora en el panel. */
+private class Respuesta(val clave: String, val indice: Int)
+
+private var respuestaAbierta by mutableStateOf<Respuesta?>(null)
+
+/** Cierra el campo de respuesta (al enviar, al cancelar o al cerrarse el panel). */
+internal fun olvidarRespuesta() {
+    respuestaAbierta = null
+}
+
+internal fun hayRespuestaAbierta(): Boolean = respuestaAbierta != null
+
+/** La acción pide que se le escriba algo (Responder de WhatsApp, Telegram, Gmail...). */
+private fun aceptaTexto(accion: Notification.Action): Boolean =
+    accion.remoteInputs.orEmpty().any { it.allowFreeFormInput }
+
+/**
+ * Manda [texto] a la app como si se hubiera escrito en la notificación de
+ * Android: el texto va en los RemoteInput de la acción y la app lo recibe
+ * igual que desde la barra del sistema.
+ */
+private fun responder(contexto: Context, accion: Notification.Action, texto: String): Boolean {
+    val entradas = accion.remoteInputs.orEmpty().filter { it.allowFreeFormInput }.toTypedArray()
+    if (entradas.isEmpty() || texto.isBlank()) return false
+    val intento = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+    val resultados = Bundle().apply { entradas.forEach { putCharSequence(it.resultKey, texto) } }
+    RemoteInput.addResultsToIntent(entradas, intento, resultados)
+    RemoteInput.setResultsSource(intento, RemoteInput.SOURCE_FREE_FORM_INPUT)
+    val opciones = if (Build.VERSION.SDK_INT >= 34) {
+        @Suppress("DEPRECATION")
+        ActivityOptions.makeBasic()
+            .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+            .toBundle()
+    } else {
+        null
+    }
+    return runCatching { accion.actionIntent.send(contexto, 0, intento, null, null, null, opciones) }.isSuccess
+}
+
+@Composable
+private fun CampoDeRespuesta(c: ContextoPieza, pista: String, alCancelar: () -> Unit, alEnviar: (String) -> Unit) {
+    val col = c.tema.colores
+    var escrito by remember { mutableStateOf("") }
+    val foco = remember { FocusRequester() }
+    val aLaVista = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { foco.requestFocus() }
+        // Cuando el teclado termina de subir, el panel se achica: se desplaza para que el campo siga a la vista.
+        delay(350)
+        runCatching { aLaVista.bringIntoView() }
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().bringIntoViewRequester(aLaVista).padding(start = 8.dp, bottom = 6.dp),
+    ) {
+        OutlinedTextField(
+            value = escrito,
+            onValueChange = { escrito = it },
+            placeholder = { Text(pista, color = col.textoSuave) },
+            maxLines = 4,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { alEnviar(escrito) }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = col.texto,
+                unfocusedTextColor = col.texto,
+                focusedBorderColor = col.acento,
+                unfocusedBorderColor = col.textoSuave,
+                cursorColor = col.acento,
+            ),
+            modifier = Modifier.weight(1f).focusRequester(foco),
+        )
+        IconButton(onClick = alCancelar) { Icon(Icons.Outlined.Close, contentDescription = "Cancelar", tint = col.textoSuave) }
+        IconButton(onClick = { alEnviar(escrito) }, enabled = escrito.isNotBlank()) {
+            Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "Enviar", tint = if (escrito.isNotBlank()) col.acento else col.textoSuave)
+        }
     }
 }
 

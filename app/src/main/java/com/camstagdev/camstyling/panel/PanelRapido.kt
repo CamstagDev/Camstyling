@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -71,7 +72,12 @@ fun PanelRapido(estado: EstadoPanel, enSistema: Boolean, alCerrar: () -> Unit) {
     val col = tema.colores
     val contextoAndroid = LocalContext.current
     var version by remember { mutableIntStateOf(0) }
-    val contexto = ContextoPieza(tema, version, refrescar = { version++ }, cerrar = alCerrar, enSistema = enSistema)
+    val contexto = ContextoPieza(
+        tema, version, refrescar = { version++ }, cerrar = alCerrar, enSistema = enSistema,
+        abrirCompleto = { estado.abrir() },
+    )
+    // Una respuesta a medio escribir no sigue abierta la próxima vez que baje el panel.
+    LaunchedEffect(estado.visible) { if (!estado.visible) olvidarRespuesta() }
     val fondo = remember(tema.id, tema.panel.imagenFondo) { imagenDelTema(tema, tema.panel.imagenFondo) }
     val alto = LocalConfiguration.current.screenHeightDp.dp
     val arrastre = rememberDraggableState { estado.arrastrar(it) }
