@@ -64,12 +64,14 @@ object Temas {
         actual = null
         cargar(contexto)
         cambios++
+        FondosDelTema.programar(contexto)
     }
 
     fun elegir(contexto: Context, id: String) {
         val tema = leer(contexto, id) ?: return
         prefs(contexto).edit { putString("elegido", id) }
         actual = tema
+        FondosDelTema.programar(contexto)
     }
 
     /** Todos los temas: primero el de la app, después los importados por nombre. */
@@ -116,7 +118,10 @@ object Temas {
             require(raiz.renameTo(final) || raiz.copyRecursively(final, overwrite = true)) { "No se pudo guardar el tema" }
             cambios++
             val leido = leer(contexto, tema.id) ?: error("El tema no se pudo leer")
-            if (actual?.id == leido.id) actual = leido
+            if (actual?.id == leido.id) {
+                actual = leido
+                FondosDelTema.programar(contexto)
+            }
             return leido
         } finally {
             temporal.deleteRecursively()
@@ -201,7 +206,10 @@ object Temas {
         json.put("id", id)
         File(dir, "tema.json").writeText(json.toString(2))
         cambios++
-        if (actual?.id == id) actual = leer(contexto, id)
+        if (actual?.id == id) {
+            actual = leer(contexto, id)
+            FondosDelTema.programar(contexto)
+        }
     }
 
     /**
@@ -218,12 +226,26 @@ object Temas {
                 z.closeEntry()
                 return
             }
+            // Todo lo que nombra tema.json (imágenes, letras, íconos de apps, fondos por hora) y lo que no sea
+            // una imagen o letra suelta (una guía, un LEEME). Las imágenes que el editor reemplazó no viajan.
+            val usadas = runCatching { rutasDe(JSONObject(File(dir, "tema.json").readText().removePrefix("\uFEFF"))) }.getOrDefault(emptySet())
+            val carpetasDeArchivos = setOf("imagenes", "letras", "iconos")
             dir.walkTopDown().filter { it.isFile }.forEach { f ->
-                z.putNextEntry(ZipEntry("$raiz/" + f.relativeTo(dir).invariantSeparatorsPath))
+                val ruta = f.relativeTo(dir).invariantSeparatorsPath
+                if (ruta.substringBefore('/') in carpetasDeArchivos && ruta.contains('/') && ruta !in usadas) return@forEach
+                z.putNextEntry(ZipEntry("$raiz/$ruta"))
                 f.inputStream().use { it.copyTo(z) }
                 z.closeEntry()
             }
         }
+    }
+
+    /** Todos los textos de un tema.json, normalizados como rutas ("imagenes/x.png"). */
+    private fun rutasDe(valor: Any?): Set<String> = when (valor) {
+        is JSONObject -> valor.keys().asSequence().flatMap { rutasDe(valor.opt(it)) }.toSet()
+        is org.json.JSONArray -> (0 until valor.length()).flatMap { rutasDe(valor.opt(it)) }.toSet()
+        is String -> setOf(valor.trim().removePrefix("./").replace('\\', '/'))
+        else -> emptySet()
     }
 
     /** Guarda un .zip con el tema de la app y la guía, para empezar uno nuevo a mano. */

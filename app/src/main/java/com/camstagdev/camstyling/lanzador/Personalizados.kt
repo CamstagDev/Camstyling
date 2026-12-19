@@ -61,6 +61,18 @@ class Personalizados(contexto: Context) {
         cambios++
     }
 
+    /**
+     * Los íconos propios de las apps (no los de las carpetas), por paquete:
+     * para guardarlos en un tema.
+     */
+    fun iconosDeApps(): Map<String, File> = prefs.all.keys.asSequence()
+        .filter { it.startsWith("icono:") && !it.startsWith("icono:carpeta:") }
+        .mapNotNull { k ->
+            val clave = k.removePrefix("icono:")
+            val paquete = clave.substringBefore('/').substringBefore('#').takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            icono(clave)?.let { paquete to it }
+        }.toMap()
+
     private fun guardar(clave: String, imagen: Bitmap) {
         carpeta.mkdirs()
         icono(clave)?.delete()

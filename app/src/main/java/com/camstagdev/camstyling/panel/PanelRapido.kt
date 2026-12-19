@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -49,6 +51,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.temas.AnimacionPanel
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.temas.imagenDelTema
 import kotlin.math.roundToInt
@@ -88,6 +91,8 @@ fun PanelRapido(estado: EstadoPanel, enSistema: Boolean, alCerrar: () -> Unit) {
         (ajustes.dosPasos && tema.panel.mini.activo) to (ajustes.interruptoresMini ?: tema.panel.mini.interruptores)
     }
     val medidas = remember(estado) { Medidas(estado) }
+    val animacion = tema.panel.animacion
+    SideEffect { estado.rebote = animacion == AnimacionPanel.REBOTE }
     // Solo cambia al cruzar de un lado al otro, no en cada cuadro del arrastre.
     // Mientras no se sepa cuánto mide el mini, se arma para medirlo.
     val miniALaVista by remember(estado) { derivedStateOf { estado.mini >= 1f || estado.expansion < 1f } }
@@ -111,12 +116,28 @@ fun PanelRapido(estado: EstadoPanel, enSistema: Boolean, alCerrar: () -> Unit) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    // Hasta el mini la tarjeta baja entera; después se queda y crece.
+                    // Hasta el mini la tarjeta baja entera (o aparece, según el tema); después se queda y crece.
                     .graphicsLayer {
-                        translationY = if (medidas.tarjetaMini <= 0f) {
-                            -size.height - medidas.arriba // todavía sin medir: fuera de la pantalla
-                        } else {
-                            (estado.avance.value * estado.alto - medidas.arriba - medidas.tarjetaMini).coerceAtMost(0f)
+                        if (medidas.tarjetaMini <= 0f) {
+                            translationY = -size.height - medidas.arriba // todavía sin medir: fuera de la pantalla
+                            return@graphicsLayer
+                        }
+                        val bajada = (estado.avance.value * estado.alto - medidas.arriba - medidas.tarjetaMini).coerceAtMost(0f)
+                        // De 0 (cerrado) a 1 (ya en el mini).
+                        val llegada = (1f + bajada / (medidas.arriba + medidas.tarjetaMini)).coerceIn(0f, 1f)
+                        when (animacion) {
+                            AnimacionPanel.DESLIZAR, AnimacionPanel.REBOTE -> translationY = bajada
+                            AnimacionPanel.DESVANECER -> {
+                                translationY = bajada * 0.15f
+                                alpha = llegada
+                            }
+                            AnimacionPanel.ESCALA -> {
+                                transformOrigin = TransformOrigin(0.5f, 0f)
+                                val e = 0.8f + 0.2f * llegada
+                                scaleX = e
+                                scaleY = e
+                                alpha = llegada
+                            }
                         }
                     }
                     .clip(RoundedCornerShape(tema.formas.panel.dp))

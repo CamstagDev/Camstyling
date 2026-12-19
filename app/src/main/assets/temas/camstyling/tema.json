@@ -36,7 +36,10 @@
   },
   "letra": {
     "familia": "sans",
-    "escala": 1.0
+    "escala": 1.0,
+    "titulos": null,
+    "reloj": null,
+    "pesoReloj": null
   },
   "panel": {
     "piezas": ["encabezado", "brillo", "interruptores", "multimedia", "encurso", "bateria", "perfiles", "volumen", "notificaciones"],
@@ -57,7 +60,10 @@
     },
     "adorno": null,
     "altoAdorno": 72,
-    "iconosInterruptores": {}
+    "iconosInterruptores": {},
+    "animacion": "deslizar",
+    "animacionBotones": "ninguna",
+    "iconosEstado": {}
   },
   "inicio": {
     "tamanoReloj": 64,
@@ -67,11 +73,31 @@
     "ladoCalcomania": "arriba",
     "fondoDock": null,
     "fondoCajon": null,
-    "fondoPantalla": null
+    "fondoPantalla": null,
+    "fondosPorHora": {
+      "activo": false,
+      "pantalla": "las_dos",
+      "manana": { "desde": "06:00", "imagen": null },
+      "tarde": { "desde": "13:00", "imagen": null },
+      "noche": { "desde": "19:00", "imagen": null }
+    }
   },
   "iconos": {
     "paquete": null,
     "forma": null,
-    "fondoCarpeta": null
+    "fondoCarpeta": null,
+    "apps": {}
+  },
+  "reloj": {
+    "formatoHora": "h:mm",
+    "formatoHora24": "H:mm",
+    "formatoFecha": "EEEE d 'de' MMMM",
+    "mostrarFecha": true,
+    "mayusculas": false,
+    "tamanoFecha": 16,
+    "tamanoPanel": 36,
+    "color": null,
+    "colorFecha": null,
+    "coloresEnPanel": false
   }
 }

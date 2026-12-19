@@ -68,7 +68,7 @@ enum class Grupo(val titulo: String) {
 enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageVector, val grupo: Grupo) {
     TEMAS(
         "Temas",
-        "Colores, formas, letra, imágenes e íconos del inicio, el cajón y el panel. Elige, importa o personaliza uno pieza por pieza.",
+        "Colores, letras, imágenes, íconos, reloj, animaciones y fondos por hora del inicio y el panel. Elige, importa o personaliza uno pieza por pieza.",
         Icons.Outlined.Palette,
         Grupo.ESTILO,
     ),
@@ -126,6 +126,10 @@ enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageV
         Icons.Outlined.Shield,
         Grupo.SISTEMA,
     ),
+    ;
+
+    /** Fondos se abre desde Temas (y desde el botón "Fondo" del inicio), no desde la lista. */
+    val enLaLista: Boolean get() = this != FONDOS
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -147,7 +151,7 @@ fun PantallaInicio(vecesAlFrente: Int, alAbrir: (Modulo) -> Unit, alGuia: () -> 
             item { TarjetaLanzador(vecesAlFrente) }
             Grupo.entries.forEach { grupo ->
                 item(key = grupo.name) { Titulo(grupo.titulo) }
-                items(Modulo.entries.filter { it.grupo == grupo }, key = { it.name }) { modulo -> TarjetaModulo(modulo, alAbrir) }
+                items(Modulo.entries.filter { it.grupo == grupo && it.enLaLista }, key = { it.name }) { modulo -> TarjetaModulo(modulo, alAbrir) }
             }
             item { TarjetaRespaldo() }
         }

@@ -100,6 +100,7 @@ import com.camstagdev.camstyling.temas.Temas
 import com.camstagdev.camstyling.temas.formaDeIcono
 import com.camstagdev.camstyling.temas.rememberImagenDelTema
 import com.camstagdev.camstyling.temas.tipoDeLetra
+import com.camstagdev.camstyling.temas.tipoDeLetraReloj
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -173,6 +174,8 @@ fun PantallaLanzador(lanzador: Lanzador) {
     LaunchedEffect(catalogo.cargado) { lanzador.armarSiHaceFalta() }
     // El paquete de íconos del tema (o el elegido aparte en Temas).
     LaunchedEffect(Temas.paqueteEnUso) { catalogo.usarPaquete(Temas.paqueteEnUso) }
+    // Los íconos por app que trae el tema (iconos.apps).
+    LaunchedEffect(Temas.actual) { catalogo.usarIconosDelTema(Temas.actual) }
     LaunchedEffect(lanzador.vueltasAlInicio) {
         cajon = false; menu = null; carpeta = null; eligiendoWidget = false; ajustes = false; panel.cerrarYa()
         if (paginas.pageCount > 0) paginas.animateScrollToPage(0)
@@ -410,9 +413,12 @@ private fun RelojConCalcomania() {
 @Composable
 private fun Reloj(arriba: Dp = 24.dp, anchoCompleto: Boolean = true) {
     val tema = LocalTema.current
-    val blanco = tema.colores.textoInicio.toArgb()
+    val reloj = tema.reloj
+    val colorHora = (reloj.color ?: tema.colores.textoInicio).toArgb()
+    val colorFecha = (reloj.colorFecha ?: reloj.color ?: tema.colores.textoInicio).toArgb()
     val sombra = if (tema.inicio.sombraTexto) 0x66000000 else 0
     val tamano = tema.inicio.tamanoReloj.toFloat()
+    val letraHora = remember(tema) { tipoDeLetraReloj(tema) }
     val letra = remember(tema) { tipoDeLetra(tema) }
     // Centrado igual que "De un vistazo": la vista de Android va en una caja de todo el ancho.
     Box(if (anchoCompleto) Modifier.fillMaxWidth() else Modifier, contentAlignment = Alignment.TopCenter) {
@@ -420,10 +426,20 @@ private fun Reloj(arriba: Dp = 24.dp, anchoCompleto: Boolean = true) {
             update = { v ->
                 val grupo = v as LinearLayout
                 (0 until grupo.childCount).map { grupo.getChildAt(it) as TextClock }.forEachIndexed { i, t ->
-                    t.setTextColor(blanco)
-                    t.typeface = letra
+                    t.setTextColor(if (i == 0) colorHora else colorFecha)
+                    t.typeface = if (i == 0) letraHora else letra
                     t.setShadowLayer(if (i == 0) 8f else 6f, 0f, if (i == 0) 2f else 1f, sombra)
-                    if (i == 0) t.textSize = tamano
+                    t.setAllCaps(reloj.mayusculas)
+                    if (i == 0) {
+                        t.textSize = tamano
+                        t.format12Hour = reloj.formatoHora
+                        t.format24Hour = reloj.formatoHora24
+                    } else {
+                        t.textSize = reloj.tamanoFecha.toFloat()
+                        t.format12Hour = reloj.formatoFecha
+                        t.format24Hour = reloj.formatoFecha
+                        t.visibility = if (reloj.mostrarFecha) android.view.View.VISIBLE else android.view.View.GONE
+                    }
                 }
             },
             factory = { ctx ->
@@ -433,7 +449,7 @@ private fun Reloj(arriba: Dp = 24.dp, anchoCompleto: Boolean = true) {
                     addView(TextClock(ctx).apply {
                         gravity = Gravity.CENTER_HORIZONTAL
                         textSize = 64f
-                        setTextColor(blanco)
+                        setTextColor(colorHora)
                         format12Hour = "h:mm"
                         format24Hour = "H:mm"
                         setShadowLayer(8f, 0f, 2f, 0x66000000)
@@ -441,7 +457,7 @@ private fun Reloj(arriba: Dp = 24.dp, anchoCompleto: Boolean = true) {
                     addView(TextClock(ctx).apply {
                         gravity = Gravity.CENTER_HORIZONTAL
                         textSize = 16f
-                        setTextColor(blanco)
+                        setTextColor(colorHora)
                         format12Hour = "EEEE d 'de' MMMM"
                         format24Hour = "EEEE d 'de' MMMM"
                         setShadowLayer(6f, 0f, 1f, 0x66000000)

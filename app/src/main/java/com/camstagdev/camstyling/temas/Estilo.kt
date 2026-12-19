@@ -56,34 +56,46 @@ fun TemaDeCamstyling(contenido: @Composable () -> Unit) {
 }
 
 /** La familia de letra del tema ("sans", "serif", "mono" o un archivo suyo). */
-fun familia(tema: Tema): FontFamily = when (tema.letra.familia) {
+fun familia(tema: Tema): FontFamily = familiaDe(tema, tema.letra.familia)
+
+/** La letra de los títulos del tema (letra.titulos, o la de siempre). */
+fun familiaTitulos(tema: Tema): FontFamily = familiaDe(tema, tema.letra.familiaTitulos)
+
+/** La letra de la hora del tema (letra.reloj, o la de siempre). */
+fun familiaReloj(tema: Tema): FontFamily = familiaDe(tema, tema.letra.familiaReloj)
+
+/** Una familia por su nombre ("sans", "serif", "mono") o un archivo del tema. */
+fun familiaDe(tema: Tema, nombre: String): FontFamily = when (nombre) {
     "sans" -> FontFamily.SansSerif
     "serif" -> FontFamily.Serif
     "mono" -> FontFamily.Monospace
-    else -> archivoDeLetra(tema)?.let { runCatching { FontFamily(Font(it)) }.getOrNull() } ?: FontFamily.SansSerif
+    else -> archivoDeLetra(tema, nombre)?.let { runCatching { FontFamily(Font(it)) }.getOrNull() } ?: FontFamily.SansSerif
 }
 
 /** Cómo se llama la letra del tema, para mostrarla; dice si el archivo no se pudo usar. */
-fun nombreDeLetra(tema: Tema): String = when (val f = tema.letra.familia) {
+fun nombreDeLetra(tema: Tema): String = nombreDeLetra(tema, tema.letra.familia)
+
+fun nombreDeLetra(tema: Tema, nombre: String): String = when (nombre) {
     "sans" -> "Sans"
     "serif" -> "Serif"
     "mono" -> "Mono"
-    else -> if (archivoDeLetra(tema) != null) f.substringAfterLast('/') else "$f (no se encontró o no se pudo leer: se usa Sans)"
+    else -> if (archivoDeLetra(tema, nombre) != null) nombre.substringAfterLast('/') else "$nombre (no se encontró o no se pudo leer: se usa Sans)"
 }
 
 /** El archivo de letra del tema, solo si existe y Android lo puede leer. */
-private fun archivoDeLetra(tema: Tema) =
-    tema.archivo(tema.letra.familia)?.takeIf { runCatching { Typeface.createFromFile(it) }.isSuccess }
+private fun archivoDeLetra(tema: Tema, ruta: String) =
+    tema.archivo(ruta)?.takeIf { runCatching { Typeface.createFromFile(it) }.isSuccess }
 
 private fun tipografia(tema: Tema): Typography {
     val base = Typography()
     val f = familia(tema)
+    val t = familiaTitulos(tema)
     val e = tema.letra.escala
-    fun TextStyle.ajustar() = copy(fontFamily = f, fontSize = fontSize * e, lineHeight = lineHeight * e)
+    fun TextStyle.ajustar(familia: FontFamily = f) = copy(fontFamily = familia, fontSize = fontSize * e, lineHeight = lineHeight * e)
     return Typography(
-        displayLarge = base.displayLarge.ajustar(), displayMedium = base.displayMedium.ajustar(), displaySmall = base.displaySmall.ajustar(),
-        headlineLarge = base.headlineLarge.ajustar(), headlineMedium = base.headlineMedium.ajustar(), headlineSmall = base.headlineSmall.ajustar(),
-        titleLarge = base.titleLarge.ajustar(), titleMedium = base.titleMedium.ajustar(), titleSmall = base.titleSmall.ajustar(),
+        displayLarge = base.displayLarge.ajustar(t), displayMedium = base.displayMedium.ajustar(t), displaySmall = base.displaySmall.ajustar(t),
+        headlineLarge = base.headlineLarge.ajustar(t), headlineMedium = base.headlineMedium.ajustar(t), headlineSmall = base.headlineSmall.ajustar(t),
+        titleLarge = base.titleLarge.ajustar(t), titleMedium = base.titleMedium.ajustar(t), titleSmall = base.titleSmall.ajustar(t),
         bodyLarge = base.bodyLarge.ajustar(), bodyMedium = base.bodyMedium.ajustar(), bodySmall = base.bodySmall.ajustar(),
         labelLarge = base.labelLarge.ajustar(), labelMedium = base.labelMedium.ajustar(), labelSmall = base.labelSmall.ajustar(),
     )
@@ -118,10 +130,19 @@ fun formaDeIcono(forma: String?): Shape? = when (forma?.lowercase()) {
     else -> null
 }
 
-/** La letra del tema para las vistas de Android (el reloj del inicio). */
-fun tipoDeLetra(tema: Tema): Typeface = when (tema.letra.familia) {
+/** La letra del tema para las vistas de Android. */
+fun tipoDeLetra(tema: Tema): Typeface = tipoDe(tema, tema.letra.familia)
+
+/** La letra de la hora para el reloj del inicio (una vista de Android), con su grosor. */
+fun tipoDeLetraReloj(tema: Tema): Typeface {
+    val base = tipoDe(tema, tema.letra.familiaReloj)
+    val peso = tema.letra.pesoReloj ?: return base
+    return runCatching { Typeface.create(base, peso, false) }.getOrDefault(base)
+}
+
+private fun tipoDe(tema: Tema, nombre: String): Typeface = when (nombre) {
     "sans" -> Typeface.SANS_SERIF
     "serif" -> Typeface.SERIF
     "mono" -> Typeface.MONOSPACE
-    else -> archivoDeLetra(tema)?.let { runCatching { Typeface.createFromFile(it) }.getOrNull() } ?: Typeface.SANS_SERIF
+    else -> archivoDeLetra(tema, nombre)?.let { runCatching { Typeface.createFromFile(it) }.getOrNull() } ?: Typeface.SANS_SERIF
 }

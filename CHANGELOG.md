@@ -6,6 +6,28 @@ la versión nueva.
 
 ## Sin publicar
 
+- Temas: un tema ahora controla todo el inicio y el panel, y todo va en su
+  .zip:
+  - **Fondos por hora**: una imagen para la mañana, otra para la tarde y
+    otra para la noche, cada una desde la hora que elijas. Android la
+    cambia a esa hora sin nada prendido. Se editan en Temas > Editar >
+    Fondos por hora.
+  - **Fondos dentro de Temas**: la sección Fondos ya no está suelta en la
+    lista; se abre desde Temas > Fondo de pantalla. Si el tema en uso trae
+    fondos por hora, el cambio con fotos de una carpeta queda en pausa.
+  - **Letras**: una para los títulos y otra para la hora, además de la de
+    siempre, y el grosor de la hora.
+  - **Animaciones**: cómo entra el panel (deslizar, con rebote, aparecer o
+    crecer) y qué hacen sus botones al tocarlos (hundirse, rebotar o
+    destellar).
+  - **Íconos de estado**: batería baja, media, alta y cargando; Wi-Fi y
+    datos según la señal; y una imagen para cada botón prendido y otra
+    apagado.
+  - **Reloj y fecha**: formatos, colores, tamaños y mayúsculas, en el inicio
+    y en el panel.
+  - **Íconos de las apps** dentro del tema ("Copiar mis íconos al tema"
+    guarda los que pusiste a mano). Al exportar ya no viajan las imágenes
+    que el editor reemplazó.
 - Panel: ya salen **todas las notificaciones**. Las apps que publican un
   aviso solo como "resumen de grupo" (Outlook lo hace con cada correo)
   quedaban fuera del panel aunque se vieran en la barra y en la pantalla
