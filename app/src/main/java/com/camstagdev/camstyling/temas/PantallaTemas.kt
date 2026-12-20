@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -225,6 +226,7 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
                             if (Vidrio.puedeDesenfocar) " Lo de atrás del panel y del cajón se desenfoca solo mientras los ves."
                             else " En este teléfono (Android 11 o menos) queda translúcido, sin desenfoque.",
                     )
+                    if (Temas.vidrio) AjustesDelVidrio()
                 }
             }
 
@@ -444,5 +446,39 @@ private fun BotonesDelPanel(ajustes: AjustesDelPanel, delTema: List<String>, cam
                 Text("Volver al orden del tema")
             }
         }
+    }
+}
+
+/** Cuánto esmerilado y en qué partes; "Restablecer" vuelve al de siempre (todo, intensidad media). */
+@Composable
+private fun AjustesDelVidrio() {
+    val contexto = LocalContext.current
+    val a = Temas.ajustesVidrio
+    // El deslizador se mueve suelto y se guarda al soltarlo (aplicarlo relee el tema).
+    var intensidad by remember(a.intensidad) { mutableFloatStateOf(a.intensidad.toFloat()) }
+    Text("Esmerilado: ${intensidad.toInt()} %", style = MaterialTheme.typography.bodyLarge)
+    Slider(
+        value = intensidad, valueRange = 0f..100f, steps = 19,
+        onValueChange = { intensidad = it },
+        onValueChangeFinished = { Temas.ponerAjustesVidrio(contexto, a.copy(intensidad = intensidad.toInt())) },
+    )
+    Explicacion("Menos: casi transparente y poco desenfoque. Más: lechoso y muy desenfocado.")
+    Text("Dónde se usa", style = MaterialTheme.typography.bodyLarge)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ParteVidrio.entries.forEach { p ->
+            val elegida = p in a.partes
+            FilterChip(
+                selected = elegida,
+                onClick = { Temas.ponerAjustesVidrio(contexto, a.copy(partes = if (elegida) a.partes - p else a.partes + p)) },
+                label = { Text(p.nombre) },
+            )
+        }
+    }
+    Explicacion(
+        "Una parte sin vidrio se ve como la hace el tema: con su imagen o, si el tema no la trae, con su color. " +
+            "\"Fondo de los íconos del tema\" solo se nota si el tema trae fondo para sus íconos.",
+    )
+    if (!a.esElDeSiempre) {
+        OutlinedButton(onClick = { Temas.ponerAjustesVidrio(contexto, AjustesVidrio()) }) { Text("Restablecer el vidrio") }
     }
 }

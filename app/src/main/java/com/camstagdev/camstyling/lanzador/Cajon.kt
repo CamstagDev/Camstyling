@@ -1,5 +1,6 @@
 package com.camstagdev.camstyling.lanzador
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.focus.FocusRequester
@@ -43,7 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.temas.LocalTema
-import com.camstagdev.camstyling.temas.Temas
+import com.camstagdev.camstyling.temas.ParteVidrio
 import com.camstagdev.camstyling.temas.Vidrio
 import com.camstagdev.camstyling.temas.rememberImagenDelTema
 import kotlinx.coroutines.Dispatchers
@@ -99,68 +101,76 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
     // de la parte del día, que es para el fondo de pantalla (claro de noche no se leería sobre un cajón claro).
     val textoCajon = tema.colores.textoInicio
     val imagen = rememberImagenDelTema(tema, tema.inicio.fondoCajon)
-    // Con el vidrio, el cajón pone debajo el fondo de pantalla del tema muy desenfocado: leído chiquito y
-    // estirado, que es barato y sirve en cualquier Android. Si el tema no pone el fondo, queda solo el color.
-    val fondoVidrio = if (Temas.vidrio) Vidrio.fondoDePantallaDe(tema) else null
-    val imagenVidrio = rememberImagenDelTema(tema, fondoVidrio, maximo = Vidrio.LADO_DEL_FONDO)
-    Column(
-        Modifier
-            .fillMaxSize()
-            .then(imagenVidrio?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier)
-            .background(if (Temas.vidrio && imagenVidrio == null) tema.colores.cajon.copy(alpha = 0.85f) else tema.colores.cajon)
-            .then(imagen?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier)
-            .margenesDeInicio(),
-    ) {
-        // La manija: deslizarla hacia abajo cierra el cajón.
-        Box(
-            Modifier.fillMaxWidth().height(36.dp).pointerInput(Unit) {
-                var recorrido = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { recorrido = 0f },
-                    onVerticalDrag = { _, paso -> recorrido += paso },
-                    onDragEnd = { if (recorrido > umbral) alCerrar() },
-                )
-            },
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.5f)))
+    // Con el vidrio, el cajón pone debajo el fondo de pantalla del tema desenfocado (Android 12 o más: desenfoque de
+    // verdad; antes, leído chiquito y estirado). Si el tema no pone el fondo, queda su color casi opaco.
+    val enVidrio = Vidrio.en(ParteVidrio.CAJON)
+    val fondoVidrio = if (enVidrio) Vidrio.fondoDePantallaDe(tema) else null
+    val imagenVidrio = rememberImagenDelTema(tema, fondoVidrio, maximo = Vidrio.ladoDelFondo())
+    Box(Modifier.fillMaxSize()) {
+        if (imagenVidrio != null) {
+            Image(
+                imagenVidrio, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize().then(if (Vidrio.puedeDesenfocar) Modifier.blur(Vidrio.desenfoque().dp * 1.5f) else Modifier),
+            )
         }
-        OutlinedTextField(
-            busqueda, { busqueda = it },
-            placeholder = { Text(if (escritorio.buscarContactos) "Buscar apps, contactos, ajustes o calcular" else "Buscar apps, ajustes o calcular") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = {
-                val app = visibles.firstOrNull()
-                if (app != null) abrir(app) else otros.firstOrNull()?.let { it.accion(lanzador); alCerrar() }
-            }),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                focusedBorderColor = Color.White.copy(alpha = 0.6f), unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
-            ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).focusRequester(foco),
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(escritorio.columnasCajon),
-            modifier = Modifier.weight(1f).padding(top = 8.dp),
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(if (enVidrio && imagenVidrio == null) tema.colores.cajon.copy(alpha = 0.85f) else tema.colores.cajon)
+                .then(imagen?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier)
+                .margenesDeInicio(),
         ) {
-            // Una cuenta va primero; contactos y ajustes, después de las apps.
-            val calculo = otros.firstOrNull()?.takeIf { it.icono == Icons.Outlined.Calculate }
-            if (calculo != null) {
-                item(key = "calculo", span = { GridItemSpan(maxLineSpan) }) { FilaResultado(calculo) { calculo.accion(lanzador) } }
+            // La manija: deslizarla hacia abajo cierra el cajón.
+            Box(
+                Modifier.fillMaxWidth().height(36.dp).pointerInput(Unit) {
+                    var recorrido = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { recorrido = 0f },
+                        onVerticalDrag = { _, paso -> recorrido += paso },
+                        onDragEnd = { if (recorrido > umbral) alCerrar() },
+                    )
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.width(40.dp).height(4.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.5f)))
             }
-            items(carpetas, key = { "carpeta-" + it.id }) { c ->
-                IconoCarpeta(
-                    lanzador, c, comoSeVe, colorTexto = textoCajon,
-                    alTocar = { alAbrirCarpeta(c.id) },
-                    alMantener = { alMantener(Objetivo.CarpetaDelCajon(c.id)) },
-                )
-            }
-            items(visibles, key = { it.clave }) { app ->
-                IconoApp(app, comoSeVe, colorTexto = textoCajon, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })
-            }
-            otros.filter { it !== calculo }.forEachIndexed { i, r ->
-                item(key = "otro$i", span = { GridItemSpan(maxLineSpan) }) { FilaResultado(r) { r.accion(lanzador); alCerrar() } }
+            OutlinedTextField(
+                busqueda, { busqueda = it },
+                placeholder = { Text(if (escritorio.buscarContactos) "Buscar apps, contactos, ajustes o calcular" else "Buscar apps, ajustes o calcular") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = {
+                    val app = visibles.firstOrNull()
+                    if (app != null) abrir(app) else otros.firstOrNull()?.let { it.accion(lanzador); alCerrar() }
+                }),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    focusedBorderColor = Color.White.copy(alpha = 0.6f), unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
+                ),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).focusRequester(foco),
+            )
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(escritorio.columnasCajon),
+                modifier = Modifier.weight(1f).padding(top = 8.dp),
+            ) {
+                // Una cuenta va primero; contactos y ajustes, después de las apps.
+                val calculo = otros.firstOrNull()?.takeIf { it.icono == Icons.Outlined.Calculate }
+                if (calculo != null) {
+                    item(key = "calculo", span = { GridItemSpan(maxLineSpan) }) { FilaResultado(calculo) { calculo.accion(lanzador) } }
+                }
+                items(carpetas, key = { "carpeta-" + it.id }) { c ->
+                    IconoCarpeta(
+                        lanzador, c, comoSeVe, colorTexto = textoCajon,
+                        alTocar = { alAbrirCarpeta(c.id) },
+                        alMantener = { alMantener(Objetivo.CarpetaDelCajon(c.id)) },
+                    )
+                }
+                items(visibles, key = { it.clave }) { app ->
+                    IconoApp(app, comoSeVe, colorTexto = textoCajon, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })
+                }
+                otros.filter { it !== calculo }.forEachIndexed { i, r ->
+                    item(key = "otro$i", span = { GridItemSpan(maxLineSpan) }) { FilaResultado(r) { r.accion(lanzador); alCerrar() } }
+                }
             }
         }
     }

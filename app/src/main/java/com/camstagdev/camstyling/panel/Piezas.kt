@@ -122,6 +122,7 @@ import com.camstagdev.camstyling.perfiles.Perfiles
 import com.camstagdev.camstyling.temas.AjustesMini
 import com.camstagdev.camstyling.temas.AnimacionBotones
 import com.camstagdev.camstyling.temas.EstiloBateria
+import com.camstagdev.camstyling.temas.ParteVidrio
 import com.camstagdev.camstyling.temas.Tema
 import com.camstagdev.camstyling.temas.bordeDeVidrio
 import com.camstagdev.camstyling.temas.familiaReloj
@@ -176,7 +177,7 @@ internal fun abrirDesdePanel(contexto: Context, intento: Intent, c: ContextoPiez
 private fun Tarjeta(c: ContextoPieza, contenido: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(c.tema.formas.tarjeta.dp)).background(c.tema.colores.tarjeta)
-            .bordeDeVidrio(RoundedCornerShape(c.tema.formas.tarjeta.dp)).padding(14.dp),
+            .bordeDeVidrio(RoundedCornerShape(c.tema.formas.tarjeta.dp), ParteVidrio.TARJETAS).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { contenido() }
 }

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.temas.AnimacionPanel
 import com.camstagdev.camstyling.temas.LocalTema
+import com.camstagdev.camstyling.temas.ParteVidrio
 import com.camstagdev.camstyling.temas.bordeDeVidrio
 import com.camstagdev.camstyling.temas.imagenDelTema
 import kotlin.math.roundToInt
@@ -143,7 +144,7 @@ fun PanelRapido(estado: EstadoPanel, enSistema: Boolean, alCerrar: () -> Unit) {
                     }
                     .clip(RoundedCornerShape(tema.formas.panel.dp))
                     .background(col.fondoPanel)
-                    .bordeDeVidrio(RoundedCornerShape(tema.formas.panel.dp))
+                    .bordeDeVidrio(RoundedCornerShape(tema.formas.panel.dp), ParteVidrio.PANEL)
                     // Los toques dentro del panel no lo cierran.
                     .pointerInput(Unit) { detectTapGestures { } },
             ) {

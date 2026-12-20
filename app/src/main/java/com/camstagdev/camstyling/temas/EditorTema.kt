@@ -95,6 +95,7 @@ private val COLORES = listOf(
     ColorEditable("sobrePunto", "Número del punto") { it.sobrePunto },
     ColorEditable("carpeta", "Ícono de las carpetas") { it.carpeta },
     ColorEditable("carpetaAbierta", "Carpeta abierta") { it.carpetaAbierta },
+    ColorEditable("fondoIcono", "Fondo de los íconos del tema (si no hay imagen)") { it.fondoIcono ?: Color.Transparent },
 )
 
 /** Una imagen del tema: dónde va en tema.json ("inicio" > "calcomania") y qué es. */

@@ -1,6 +1,7 @@
 package com.camstagdev.camstyling.lanzador
 
 import android.app.Activity
+import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
@@ -102,6 +103,13 @@ class Lanzador : ComponentActivity() {
     fun restablecerDiseno() {
         escritorio.paginas.flatten().filterIsInstance<Elemento.Widget>().forEach { widgets.borrar(it.id) }
         cambiar(escritorio.copy(paginas = listOf(emptyList()), dock = emptyList(), armado = false))
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // El fondo de pantalla siempre centrado (el inicio no lo mueve al pasar de página): así el fondo
+        // desenfocado del cajón con vidrio cae justo sobre el de verdad.
+        runCatching { WallpaperManager.getInstance(this).setWallpaperOffsets(window.decorView.windowToken, 0.5f, 0.5f) }
     }
 
     override fun onStart() {

@@ -33,16 +33,43 @@ object Temas {
     var vidrio by mutableStateOf(false)
         private set
 
+    /** Cuánto esmerilado y en qué partes (por defecto, todas). */
+    var ajustesVidrio by mutableStateOf(AjustesVidrio())
+        private set
+
     /** Pone [tema] como el elegido, con los efectos encima. */
     private fun poner(tema: Tema?) {
-        actual = tema?.let { if (vidrio) Vidrio.aplicar(it) else it }
+        actual = tema?.let { if (vidrio) Vidrio.aplicar(it, ajustesVidrio) else it }
+    }
+
+    private fun reponer(contexto: Context) {
+        val id = prefs(contexto).getString("elegido", PREDETERMINADO) ?: PREDETERMINADO
+        poner(leer(contexto, id) ?: predeterminado(contexto))
     }
 
     fun ponerVidrio(contexto: Context, prendido: Boolean) {
         prefs(contexto).edit { putBoolean("vidrio", prendido) }
         vidrio = prendido
-        val id = prefs(contexto).getString("elegido", PREDETERMINADO) ?: PREDETERMINADO
-        poner(leer(contexto, id) ?: predeterminado(contexto))
+        reponer(contexto)
+    }
+
+    /** Cambia cuánto esmerilado y en qué partes; [AjustesVidrio] () vuelve al de siempre. */
+    fun ponerAjustesVidrio(contexto: Context, ajustes: AjustesVidrio) {
+        prefs(contexto).edit {
+            putInt("vidrioIntensidad", ajustes.intensidad)
+            putStringSet("vidrioPartes", ajustes.partes.map { it.name }.toSet())
+        }
+        ajustesVidrio = ajustes
+        reponer(contexto)
+    }
+
+    private fun leerAjustesVidrio(contexto: Context): AjustesVidrio {
+        val p = prefs(contexto)
+        val partes = p.getStringSet("vidrioPartes", null)?.mapNotNull { n -> ParteVidrio.entries.firstOrNull { it.name == n } }?.toSet()
+        return AjustesVidrio(
+            intensidad = p.getInt("vidrioIntensidad", AjustesVidrio.POR_DEFECTO).coerceIn(0, 100),
+            partes = partes ?: ParteVidrio.entries.toSet(),
+        )
     }
 
     /** Sube cada vez que cambia la lista (importar o borrar). */
@@ -70,6 +97,7 @@ object Temas {
         actual?.let { return it }
         paqueteIconos = prefs(contexto).getString("paqueteIconos", null)
         vidrio = prefs(contexto).getBoolean("vidrio", false)
+        ajustesVidrio = leerAjustesVidrio(contexto)
         val id = prefs(contexto).getString("elegido", PREDETERMINADO) ?: PREDETERMINADO
         poner(leer(contexto, id) ?: predeterminado(contexto))
         return actual!!

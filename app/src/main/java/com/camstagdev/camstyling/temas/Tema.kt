@@ -83,6 +83,11 @@ data class Colores(
     /** El fondo del ícono de las carpetas y el de una carpeta abierta. */
     val carpeta: Color = Color(0x40FFFFFF),
     val carpetaAbierta: Color = Color(0xFF181A22),
+    /**
+     * Fondo de los íconos de apps del tema cuando no hay imagen `iconos.fondoIcono`: una figura de este
+     * color detrás de cada uno. null (lo normal) = sin fondo, los íconos se ven como vienen.
+     */
+    val fondoIcono: Color? = null,
 ) {
     companion object {
         fun deJson(j: JSONObject, b: Colores) = Colores(
@@ -106,6 +111,7 @@ data class Colores(
             sobrePunto = j.color("sobrePunto", b.sobrePunto),
             carpeta = j.color("carpeta", b.carpeta),
             carpetaAbierta = j.color("carpetaAbierta", j.color("tarjeta", b.carpetaAbierta)),
+            fondoIcono = j.colorONulo("fondoIcono"),
         )
     }
 }

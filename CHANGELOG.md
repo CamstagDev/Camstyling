@@ -6,6 +6,13 @@ la versión nueva.
 
 ## Sin publicar
 
+- Vidrio ajustable (Temas > Efectos > Vidrio): cuánto esmerilado (0 a 100 %)
+  y en qué partes (panel, tarjetas, cajón, dock, carpetas, fondo de los
+  íconos), con un botón para restablecerlo. El cajón ahora se desenfoca suave
+  (Android 12 o más) y su fondo cae justo sobre el de la pantalla.
+- Temas: `colores.fondoIcono`, el color del fondo de los íconos del tema
+  cuando no hay imagen. La guía tiene una tabla de qué se ve cuando al tema le
+  falta cada imagen.
 - Efecto vidrio (Temas > Efectos): con cualquier tema, el panel, sus
   tarjetas, el cajón, el dock y las carpetas quedan como vidrio esmerilado,
   con los colores base y los íconos del tema. En Android 12 o más, lo de
