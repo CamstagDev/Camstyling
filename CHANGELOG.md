@@ -6,6 +6,10 @@ la versión nueva.
 
 ## Sin publicar
 
+- Cajón: **Ocultar** (mantener presionada una app) la oculta al momento,
+  sin pedir la contraseña ni abrir otra pantalla. La contraseña se sigue
+  pidiendo para ver las ocultas y volver a mostrarlas, en Camstyling >
+  Apps ocultas.
 - Panel más compacto: los botones (Wi-Fi, Bluetooth, linterna...) bajan de
   56 a 44 dp y sus imágenes se achican, la barra de brillo es más delgada y
   el mini ocupa menos. Así caben las notificaciones sin desplazar. El alto

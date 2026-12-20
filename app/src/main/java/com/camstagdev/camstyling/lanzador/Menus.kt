@@ -61,7 +61,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.temas.LocalTema
-import com.camstagdev.camstyling.ui.Modulo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -147,7 +146,8 @@ fun MenuDeApp(lanzador: Lanzador, objetivo: Objetivo, alCerrar: () -> Unit, alAb
                 add(Opcion("Agregar al inicio") { hecho(e.agregar(Elemento.App(clave))) })
                 if (clave !in e.appsDelDock && !dockLleno) add(Opcion("Al dock") { hecho(e.copy(dock = e.dock + Elemento.App(clave))) })
                 add(Opcion("Meter en una carpeta del cajón") { eligiendoCarpeta = Zona.CAJON })
-                add(Opcion("Ocultar…") { alCerrar(); lanzador.abrirAjustes(Modulo.OCULTAS) })
+                // Se oculta al momento; la contraseña es solo para verlas y volver a mostrarlas (en Camstyling).
+                add(Opcion("Ocultar") { hecho(e.copy(ocultas = e.ocultas + clave)) })
             }
             is Objetivo.EnCarpeta -> {
                 val (id, clave) = objetivo
