@@ -27,6 +27,17 @@ object Vidrio {
     /** Si este teléfono puede desenfocar lo de atrás (Android 12 o más). */
     val puedeDesenfocar: Boolean get() = Build.VERSION.SDK_INT >= 31
 
+    /** El lado más largo, en px, con que se lee el fondo de atrás del cajón: chiquito, para que al estirarlo quede desenfocado. */
+    const val LADO_DEL_FONDO = 48
+
+    /** La imagen que el tema tiene puesta de fondo de pantalla ahora (fondos por hora), o null si no la pone él. */
+    fun fondoDePantallaDe(tema: Tema): String? {
+        val fondos = tema.inicio.fondosPorHora
+        if (!fondos.enUso) return null
+        val parte = FondosDelTema.parteVista ?: FondosDelTema.parteActual(tema)
+        return fondos.franjas[parte]?.imagen
+    }
+
     /** [tema] con los contenedores en vidrio. */
     fun aplicar(tema: Tema): Tema {
         val c = tema.colores
@@ -36,7 +47,7 @@ object Vidrio {
                 fondoPanel = vidrio(c.fondoPanel, 0.42f),
                 tarjeta = vidrio(c.tarjeta, 0.38f),
                 tarjetaAlta = vidrio(c.tarjetaAlta, 0.48f),
-                apagado = vidrio(c.apagado, 0.45f),
+                apagado = vidrio(c.apagado, 0.62f),
                 dock = vidrio(c.tarjeta, 0.30f),
                 cajon = vidrio(c.cajon, 0.55f),
                 carpeta = vidrio(c.tarjeta, 0.36f),

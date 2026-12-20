@@ -108,6 +108,7 @@ private val IMAGENES = listOf(
     ImagenEditable("panel", "imagenFondo", "Fondo del panel", "Vertical 3:4, suave."),
     ImagenEditable("panel", "adorno", "Adorno del panel", "Franja 4:1, con fondo transparente."),
     ImagenEditable("iconos", "fondoCarpeta", "Fondo de las carpetas", "Cuadrada."),
+    ImagenEditable("iconos", "fondoIcono", "Fondo de los íconos del tema", "Cuadrada, con fondo transparente. Va detrás de los íconos de apps del tema (que entonces van sin fondo). Con el vidrio no se usa."),
 )
 
 /**

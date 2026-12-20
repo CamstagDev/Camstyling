@@ -3,10 +3,8 @@
 package com.camstagdev.camstyling.lanzador
 
 import android.content.Intent
-import android.os.Build
 import android.provider.AlarmClock
 import android.view.Gravity
-import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.Toast
@@ -71,6 +69,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -192,22 +191,10 @@ fun PantallaLanzador(lanzador: Lanzador) {
         }
     }
 
-    // Efecto vidrio: con el cajón o el panel abiertos, lo de atrás (el inicio y el fondo de pantalla) se desenfoca.
-    val desenfocar = Temas.vidrio && Vidrio.puedeDesenfocar && (cajon || panel.visible)
+    // Efecto vidrio: con el panel del inicio abierto, el inicio de atrás se desenfoca. El cajón tapa el inicio
+    // con su propio fondo de pantalla desenfocado (ver Cajon), así no se ven manchas de los íconos.
+    val desenfocar = Temas.vidrio && Vidrio.puedeDesenfocar && panel.visible && !cajon
     val desenfoqueInicio by animateDpAsState(if (desenfocar) Vidrio.DESENFOQUE.dp else 0.dp, label = "desenfoque")
-    LaunchedEffect(desenfocar) {
-        if (Build.VERSION.SDK_INT >= 31) runCatching {
-            val ventana = lanzador.window
-            if (desenfocar) {
-                ventana.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                ventana.attributes = ventana.attributes.apply {
-                    blurBehindRadius = (Vidrio.DESENFOQUE * lanzador.resources.displayMetrics.density).toInt()
-                }
-            } else {
-                ventana.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            }
-        }
-    }
 
     // Barra de estado escondida (aparece un rato al deslizar desde arriba).
     LaunchedEffect(escritorio.ocultarBarraEstado) {
@@ -678,10 +665,12 @@ fun IconoApp(
             .padding(vertical = 10.dp, horizontal = 2.dp),
     ) {
         Box {
-            Image(
-                app.icono, contentDescription = app.etiqueta,
-                modifier = Modifier.size(escritorio.tamanoIcono.dp).let { m -> if (forma != null) m.clip(forma) else m },
-            )
+            FondoDeIcono(app, escritorio.tamanoIcono.dp, forma) { lado ->
+                Image(
+                    app.icono, contentDescription = app.etiqueta,
+                    modifier = Modifier.size(lado).let { m -> if (forma != null && lado == escritorio.tamanoIcono.dp) m.clip(forma) else m },
+                )
+            }
             if (escritorio.puntos) Punto(Puntos.cuentas[app.paquete] ?: 0, escritorio, Modifier.align(Alignment.TopEnd))
         }
         if (escritorio.conNombres) {
@@ -696,6 +685,30 @@ fun IconoApp(
             )
         }
     }
+}
+
+/**
+ * Los íconos del tema que van sin fondo llevan detrás el fondo de íconos del tema (iconos.fondoIcono) o,
+ * con el vidrio, un fondo de vidrio esmerilado; el ícono va un poco más chico, adentro. Los demás, igual que siempre.
+ */
+@Composable
+private fun FondoDeIcono(app: AppDeInicio, lado: Dp, forma: Shape?, icono: @Composable (Dp) -> Unit) {
+    val tema = LocalTema.current
+    val ruta = tema.iconos.fondoIcono
+    val imagen = rememberImagenDelTema(tema, ruta.takeIf { app.delTema && !Temas.vidrio }, maximo = 256)
+    val vidrio = app.delTema && ruta != null && Temas.vidrio
+    if (!vidrio && imagen == null) {
+        icono(lado)
+        return
+    }
+    val figura = forma ?: CircleShape
+    Box(
+        Modifier.size(lado).then(
+            if (vidrio) Modifier.clip(figura).background(tema.colores.tarjeta).bordeDeVidrio(figura)
+            else Modifier.paint(BitmapPainter(imagen!!), contentScale = ContentScale.Fit),
+        ),
+        contentAlignment = Alignment.Center,
+    ) { icono(lado * 0.8f) }
 }
 
 /** El punto de notificación: con el número (hasta 99+) o solo el punto. Colores del tema. */

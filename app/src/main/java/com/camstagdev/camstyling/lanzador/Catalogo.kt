@@ -37,6 +37,8 @@ class AppDeInicio(
     val componente: ComponentName,
     val usuario: UserHandle,
     val icono: ImageBitmap,
+    /** Si el ícono es uno del tema (iconos.apps): sobre él va el fondo de íconos del tema o el vidrio. */
+    val delTema: Boolean = false,
 ) {
     val paquete: String get() = componente.packageName
 }
@@ -141,20 +143,24 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
                 val previa = anteriores[clave]
                 val etiqueta = propios.nombre(clave) ?: info.label?.toString().orEmpty()
                 if (previa != null && previa.etiqueta == etiqueta) return@mapNotNull previa
-                runCatching { AppDeInicio(clave, etiqueta, info.componentName, usuario, icono(clave, info)) }.getOrNull()
+                runCatching {
+                    val (imagen, delTema) = icono(clave, info)
+                    AppDeInicio(clave, etiqueta, info.componentName, usuario, imagen, delTema)
+                }.getOrNull()
             }
         }.sortedBy { it.etiqueta.lowercase() }
     }
 
-    private fun icono(clave: String, info: LauncherActivityInfo): ImageBitmap {
-        propios.leerIcono(clave, tamanoIcono)?.let { return it.asImageBitmap() }
+    /** El ícono de la app y si es uno del tema. */
+    private fun icono(clave: String, info: LauncherActivityInfo): Pair<ImageBitmap, Boolean> {
+        propios.leerIcono(clave, tamanoIcono)?.let { return it.asImageBitmap() to false }
         val delTema = iconosDelTema[info.componentName.flattenToShortString()] ?: iconosDelTema[info.componentName.flattenToString()]
             ?: iconosDelTema[info.componentName.packageName]
         delTema?.let { f ->
-            runCatching { BitmapFactory.decodeFile(f.path)?.scale(tamanoIcono, tamanoIcono) }.getOrNull()?.let { return it.asImageBitmap() }
+            runCatching { BitmapFactory.decodeFile(f.path)?.scale(tamanoIcono, tamanoIcono) }.getOrNull()?.let { return it.asImageBitmap() to true }
         }
         val delPaquete = iconos?.icono(info.componentName)?.let { app.packageManager.getUserBadgedIcon(it, info.user) }
-        return (delPaquete ?: info.getBadgedIcon(0)).toBitmap(tamanoIcono, tamanoIcono).asImageBitmap()
+        return (delPaquete ?: info.getBadgedIcon(0)).toBitmap(tamanoIcono, tamanoIcono).asImageBitmap() to false
     }
 
     fun clave(componente: ComponentName, usuario: UserHandle): String =

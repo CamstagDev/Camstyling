@@ -496,10 +496,16 @@ data class Iconos(
     val fondoCarpeta: String? = null,
     /** Un ícono propio por app: {"com.whatsapp": "iconos/whatsapp.png"} (o por actividad, "paquete/clase"). */
     val apps: Map<String, String> = emptyMap(),
+    /**
+     * Imagen que va detrás de cada ícono de [apps] (los íconos van entonces sin fondo, recortados).
+     * Con el efecto vidrio no se usa: en su lugar va un fondo de vidrio esmerilado.
+     */
+    val fondoIcono: String? = null,
 ) {
     companion object {
         fun deJson(j: JSONObject) = Iconos(
             j.textoONulo("paquete"), j.textoONulo("forma"), j.textoONulo("fondoCarpeta"),
+            fondoIcono = j.textoONulo("fondoIcono"),
             apps = j.optJSONObject("apps")?.let { o -> o.keys().asSequence().mapNotNull { k -> o.textoONulo(k)?.let { k.trim() to it } }.toMap() } ?: emptyMap(),
         )
     }
