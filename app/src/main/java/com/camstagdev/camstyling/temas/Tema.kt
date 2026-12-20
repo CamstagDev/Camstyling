@@ -386,8 +386,12 @@ enum class ParteDelDia(val clave: String, val nombre: String, val desdePorDefect
     NOCHE("noche", "Noche", 19 * 60),
 }
 
-/** Una parte del día: desde qué minuto del día empieza (0 a 1439) y su imagen dentro del tema. */
-data class FranjaDeFondo(val desde: Int, val imagen: String?)
+/**
+ * Una parte del día: desde qué minuto del día empieza (0 a 1439), su imagen
+ * dentro del tema y, si su fondo lo pide, otro color para la hora y los
+ * nombres del inicio (por ejemplo, claro sobre el fondo de la noche).
+ */
+data class FranjaDeFondo(val desde: Int, val imagen: String?, val colorTexto: Color? = null)
 
 /**
  * Fondos por hora: el tema pone solo una imagen en la mañana, otra en la
@@ -436,7 +440,7 @@ data class FondosPorHora(
             pantalla = j.textoONulo("pantalla")?.lowercase() ?: "las_dos",
             franjas = ParteDelDia.entries.associateWith { p ->
                 val o = j.optJSONObject(p.clave)
-                FranjaDeFondo(minutoDe(o?.opt("desde"), p.desdePorDefecto), o?.textoONulo("imagen"))
+                FranjaDeFondo(minutoDe(o?.opt("desde"), p.desdePorDefecto), o?.textoONulo("imagen"), o?.colorONulo("colorTexto"))
             },
         )
     }

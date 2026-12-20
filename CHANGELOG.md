@@ -6,6 +6,14 @@ la versión nueva.
 
 ## Sin publicar
 
+- Temas: cada parte del día de los fondos por hora puede traer su color
+  para la hora, la fecha y los nombres del inicio (claro en la noche, para
+  que se lean sobre el fondo oscuro). Se elige en Temas > Editar > Fondos
+  por hora.
+- Los íconos de la barra de estado (hora, batería, señal) se ponen oscuros
+  sobre fondos claros: en el cajón, en el inicio con letra oscura y en las
+  pantallas de Camstyling con un tema claro. Antes eran siempre blancos y
+  no se veían sobre el rosado.
 - Panel aún más compacto: la batería (carga, porcentaje y temperatura) va
   en una franja baja; los botones bajan a 40 dp; la barra de brillo es más
   delgada y las dos de volumen (música y timbre) van lado a lado en una
