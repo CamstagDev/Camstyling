@@ -267,6 +267,8 @@ data class AjustesPanel(
      */
     val iconosInterruptores: Map<String, ImagenesBoton> = emptyMap(),
     val animacion: AnimacionPanel = AnimacionPanel.DESLIZAR,
+    /** Alto de los botones del panel, en dp (los del mini son un poco más bajos). */
+    val altoBotones: Int = 44,
     val animacionBotones: AnimacionBotones = AnimacionBotones.NINGUNA,
     val iconosEstado: IconosEstado = IconosEstado(),
 ) {
@@ -300,6 +302,7 @@ data class AjustesPanel(
                     }.toMap()
                 } ?: emptyMap(),
                 animacion = j.enumeracion("animacion", b.animacion),
+                altoBotones = j.optInt("altoBotones", b.altoBotones).coerceIn(32, 72),
                 animacionBotones = j.enumeracion("animacionBotones", b.animacionBotones),
                 iconosEstado = j.optJSONObject("iconosEstado")?.let(IconosEstado::deJson) ?: IconosEstado(),
             )

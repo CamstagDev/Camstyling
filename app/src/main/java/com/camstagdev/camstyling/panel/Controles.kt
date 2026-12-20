@@ -41,7 +41,7 @@ fun BarraDeValor(tema: Tema, estilo: EstiloBrillo, icono: ImageVector, valor: Fl
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(42.dp)
                     .clip(forma)
                     .background(c.apagado)
                     .pointerInput(Unit) {

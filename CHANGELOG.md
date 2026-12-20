@@ -6,6 +6,11 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel más compacto: los botones (Wi-Fi, Bluetooth, linterna...) bajan de
+  56 a 44 dp y sus imágenes se achican, la barra de brillo es más delgada y
+  el mini ocupa menos. Así caben las notificaciones sin desplazar. El alto
+  de los botones se puede cambiar en Temas > Editar > Panel
+  (`panel.altoBotones`).
 - Temas: un tema ahora controla todo el inicio y el panel, y todo va en su
   .zip:
   - **Fondos por hora**: una imagen para la mañana, otra para la tarde y
