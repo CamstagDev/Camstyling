@@ -292,7 +292,7 @@ private fun Cuadricula(c: ContextoPieza) {
             paginas[n].chunked(panel.columnas).forEach { fila ->
                 Row(Modifier.fillMaxWidth()) {
                     fila.forEach { i ->
-                        BotonInterruptor(i, c, alto = 56, conNombre = panel.nombresInterruptores, modifier = Modifier.weight(1f).padding(4.dp))
+                        BotonInterruptor(i, c, alto = panel.altoBotones, conNombre = panel.nombresInterruptores, modifier = Modifier.weight(1f).padding(4.dp))
                     }
                     repeat(panel.columnas - fila.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -387,7 +387,7 @@ private fun BotonInterruptor(i: Interruptor, c: ContextoPieza, alto: Int, conNom
             val propia = rememberImagenDelTema(c.tema, rutaPropia, maximo = 256)
             if (propia != null) {
                 // Las imágenes de los temas traen detalles (un lazo, una carita): más grandes que un ícono normal para que se vean.
-                Image(propia, contentDescription = nombre, contentScale = ContentScale.Fit, modifier = Modifier.size((alto * 0.8f).dp))
+                Image(propia, contentDescription = nombre, contentScale = ContentScale.Fit, modifier = Modifier.size((alto * 0.7f).dp))
             } else {
                 Icon(icono, contentDescription = nombre, tint = if (prendido == true) col.sobreEncendido else col.sobreApagado)
             }
@@ -446,12 +446,12 @@ private fun nivelDeSenal(contexto: Context, id: String): Int? = runCatching {
 @Composable
 internal fun ContenidoMini(c: ContextoPieza, interruptores: List<String>) {
     val mini = c.tema.panel.mini
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val botones = interruptores.mapNotNull { Interruptores.todos[it] }.take(AjustesMini.MAXIMO)
         if (botones.isNotEmpty()) {
             EscucharLinterna(c)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                botones.forEach { i -> BotonInterruptor(i, c, alto = 48, conNombre = false, modifier = Modifier.weight(1f)) }
+                botones.forEach { i -> BotonInterruptor(i, c, alto = (c.tema.panel.altoBotones * 6 / 7).coerceAtLeast(30), conNombre = false, modifier = Modifier.weight(1f)) }
             }
         }
         if (mini.brillo) Brillo(c)

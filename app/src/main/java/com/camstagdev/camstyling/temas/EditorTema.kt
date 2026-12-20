@@ -554,6 +554,7 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
                 Tarjeta {
                     val p = tema.panel
                     Deslizador("Botones por fila", p.columnas, 2, 6, "") { seccion("panel").put("columnas", it); guardar() }
+                    Deslizador("Alto de los botones", p.altoBotones, 32, 72, "dp") { seccion("panel").put("altoBotones", it); guardar() }
                     Interruptor("Nombre bajo cada botón", p.nombresInterruptores) { seccion("panel").put("nombresInterruptores", it); guardar() }
                     Deslizador("Desenfoque detrás", p.desenfoque, 0, 80, "dp") { seccion("panel").put("desenfoque", it); guardar() }
                     Deslizador("Alto del adorno", p.altoAdorno, 24, 240, "dp") { seccion("panel").put("altoAdorno", it); guardar() }
