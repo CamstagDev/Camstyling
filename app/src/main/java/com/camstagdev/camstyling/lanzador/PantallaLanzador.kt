@@ -3,13 +3,16 @@
 package com.camstagdev.camstyling.lanzador
 
 import android.content.Intent
+import android.os.Build
 import android.provider.AlarmClock
 import android.view.Gravity
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -64,6 +67,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
@@ -99,6 +103,8 @@ import com.camstagdev.camstyling.temas.FondosDelTema
 import com.camstagdev.camstyling.temas.LadoCalcomania
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.temas.Temas
+import com.camstagdev.camstyling.temas.Vidrio
+import com.camstagdev.camstyling.temas.bordeDeVidrio
 import com.camstagdev.camstyling.temas.colorTextoInicio
 import com.camstagdev.camstyling.temas.formaDeIcono
 import com.camstagdev.camstyling.temas.rememberImagenDelTema
@@ -183,6 +189,23 @@ fun PantallaLanzador(lanzador: Lanzador) {
         WindowCompat.getInsetsController(ventana, ventana.decorView).apply {
             isAppearanceLightStatusBars = barrasClaras
             isAppearanceLightNavigationBars = barrasClaras
+        }
+    }
+
+    // Efecto vidrio: con el cajón o el panel abiertos, lo de atrás (el inicio y el fondo de pantalla) se desenfoca.
+    val desenfocar = Temas.vidrio && Vidrio.puedeDesenfocar && (cajon || panel.visible)
+    val desenfoqueInicio by animateDpAsState(if (desenfocar) Vidrio.DESENFOQUE.dp else 0.dp, label = "desenfoque")
+    LaunchedEffect(desenfocar) {
+        if (Build.VERSION.SDK_INT >= 31) runCatching {
+            val ventana = lanzador.window
+            if (desenfocar) {
+                ventana.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                ventana.attributes = ventana.attributes.apply {
+                    blurBehindRadius = (Vidrio.DESENFOQUE * lanzador.resources.displayMetrics.density).toInt()
+                }
+            } else {
+                ventana.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            }
         }
     }
 
@@ -313,7 +336,11 @@ fun PantallaLanzador(lanzador: Lanzador) {
                 )
             },
     ) {
-        Column(Modifier.fillMaxSize().margenesDeInicio(escritorio.margen.dp)) {
+        Column(
+            Modifier.fillMaxSize()
+                .then(if (desenfoqueInicio > 0.dp) Modifier.blur(desenfoqueInicio) else Modifier)
+                .margenesDeInicio(escritorio.margen.dp),
+        ) {
             if (escritorio.mostrarReloj) RelojConCalcomania() else Spacer(Modifier.height(16.dp))
             if (escritorio.vistazo) DeUnVistazo(lanzador, conFecha = !escritorio.mostrarReloj)
             HorizontalPager(state = paginas, modifier = Modifier.weight(1f).fillMaxWidth()) { numero ->
@@ -810,6 +837,7 @@ private fun Dock(lanzador: Lanzador, arrastre: Arrastre?, alMantener: (Objetivo)
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(LocalTema.current.formas.dock.dp))
             .background(if (escritorio.fondoDock) LocalTema.current.colores.dock else Color.Transparent)
+            .then(if (escritorio.fondoDock) Modifier.bordeDeVidrio(RoundedCornerShape(LocalTema.current.formas.dock.dp)) else Modifier)
             .then(
                 imagenDock?.takeIf { escritorio.fondoDock }
                     ?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier,
