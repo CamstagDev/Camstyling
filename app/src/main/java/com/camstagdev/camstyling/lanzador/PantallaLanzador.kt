@@ -101,6 +101,7 @@ import com.camstagdev.camstyling.panel.ServicioPanel
 import com.camstagdev.camstyling.temas.FondosDelTema
 import com.camstagdev.camstyling.temas.LadoCalcomania
 import com.camstagdev.camstyling.temas.LocalTema
+import com.camstagdev.camstyling.temas.ParteVidrio
 import com.camstagdev.camstyling.temas.Temas
 import com.camstagdev.camstyling.temas.Vidrio
 import com.camstagdev.camstyling.temas.bordeDeVidrio
@@ -193,8 +194,8 @@ fun PantallaLanzador(lanzador: Lanzador) {
 
     // Efecto vidrio: con el panel del inicio abierto, el inicio de atrás se desenfoca. El cajón tapa el inicio
     // con su propio fondo de pantalla desenfocado (ver Cajon), así no se ven manchas de los íconos.
-    val desenfocar = Temas.vidrio && Vidrio.puedeDesenfocar && panel.visible && !cajon
-    val desenfoqueInicio by animateDpAsState(if (desenfocar) Vidrio.DESENFOQUE.dp else 0.dp, label = "desenfoque")
+    val desenfocar = Vidrio.en(ParteVidrio.PANEL) && Vidrio.puedeDesenfocar && panel.visible && !cajon
+    val desenfoqueInicio by animateDpAsState(if (desenfocar) Vidrio.desenfoque().dp else 0.dp, label = "desenfoque")
 
     // Barra de estado escondida (aparece un rato al deslizar desde arriba).
     LaunchedEffect(escritorio.ocultarBarraEstado) {
@@ -695,20 +696,23 @@ fun IconoApp(
 private fun FondoDeIcono(app: AppDeInicio, lado: Dp, forma: Shape?, icono: @Composable (Dp) -> Unit) {
     val tema = LocalTema.current
     val ruta = tema.iconos.fondoIcono
-    val imagen = rememberImagenDelTema(tema, ruta.takeIf { app.delTema && !Temas.vidrio }, maximo = 256)
-    val vidrio = app.delTema && ruta != null && Temas.vidrio
-    if (!vidrio && imagen == null) {
+    val color = tema.colores.fondoIcono
+    // Sin imagen ni color de fondo, los íconos del tema traen el suyo: se ven tal cual.
+    val conFondo = app.delTema && (ruta != null || color != null)
+    val vidrio = conFondo && Vidrio.en(ParteVidrio.ICONOS)
+    val imagen = rememberImagenDelTema(tema, ruta.takeIf { conFondo && !vidrio }, maximo = 256)
+    if (!conFondo) {
         icono(lado)
         return
     }
     val figura = forma ?: CircleShape
-    Box(
-        Modifier.size(lado).then(
-            if (vidrio) Modifier.clip(figura).background(tema.colores.tarjeta).bordeDeVidrio(figura)
-            else Modifier.paint(BitmapPainter(imagen!!), contentScale = ContentScale.Fit),
-        ),
-        contentAlignment = Alignment.Center,
-    ) { icono(lado * 0.8f) }
+    val fondo = when {
+        vidrio -> Modifier.clip(figura).background(tema.colores.tarjeta.copy(alpha = 0.38f)).bordeDeVidrio(figura, ParteVidrio.ICONOS)
+        imagen != null -> Modifier.paint(BitmapPainter(imagen), contentScale = ContentScale.Fit)
+        // Falta la imagen (o el tema solo trae el color): una figura del color del tema.
+        else -> Modifier.clip(figura).background(color ?: tema.colores.tarjeta)
+    }
+    Box(Modifier.size(lado).then(fondo), contentAlignment = Alignment.Center) { icono(lado * 0.8f) }
 }
 
 /** El punto de notificación: con el número (hasta 99+) o solo el punto. Colores del tema. */
@@ -850,7 +854,7 @@ private fun Dock(lanzador: Lanzador, arrastre: Arrastre?, alMantener: (Objetivo)
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(LocalTema.current.formas.dock.dp))
             .background(if (escritorio.fondoDock) LocalTema.current.colores.dock else Color.Transparent)
-            .then(if (escritorio.fondoDock) Modifier.bordeDeVidrio(RoundedCornerShape(LocalTema.current.formas.dock.dp)) else Modifier)
+            .then(if (escritorio.fondoDock) Modifier.bordeDeVidrio(RoundedCornerShape(LocalTema.current.formas.dock.dp), ParteVidrio.DOCK) else Modifier)
             .then(
                 imagenDock?.takeIf { escritorio.fondoDock }
                     ?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier,

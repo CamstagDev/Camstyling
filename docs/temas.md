@@ -286,7 +286,8 @@ La letra de la hora es `letra.reloj` y su grosor `letra.pesoReloj`.
   fondo transparente, por ejemplo un círculo con lunares). Así los íconos de
   `apps` se hacen sin fondo, solo el dibujo, y van un poco más chicos encima.
   Con el efecto vidrio no se usa: en su lugar va un fondo de vidrio
-  esmerilado. Sin `fondoIcono`, los íconos de `apps` se ven tal cual vienen.
+  esmerilado. Si la imagen falta pero hay `colores.fondoIcono`, va una figura
+  de ese color. Sin ninguno de los dos, los íconos de `apps` se ven tal cual.
 
 Los colores de las carpetas son `carpeta` y `carpetaAbierta` (en `colores`)
 y sus esquinas `formas.carpeta`.
@@ -321,25 +322,50 @@ Las imágenes muy grandes se leen achicadas.
 ## Efecto vidrio
 
 En Temas > Efectos > Vidrio. No va en `tema.json`: se prende en el teléfono y
-sirve con cualquier tema. Mientras está prendido:
+sirve con cualquier tema. Al prenderlo se usa en todas las partes, con el
+esmerilado al 50 %. Debajo del interruptor se puede cambiar:
 
-- `fondoPanel`, `tarjeta`, `tarjetaAlta`, `apagado`, `cajon` y
-  `carpetaAbierta` se vuelven translúcidos (el mismo color, con menos
-  opacidad); el dock y las carpetas usan el color de `tarjeta` translúcido.
-- No se usan `panel.imagenFondo`, `inicio.fondoDock`, `inicio.fondoCajon` ni
-  `iconos.fondoCarpeta`.
-- El panel, sus tarjetas y el dock llevan un borde de luz fino.
-- Si el tema tiene `iconos.fondoIcono`, sus íconos de apps van sobre un fondo
-  de vidrio esmerilado en vez de esa imagen.
-- Con Android 12 o más, lo de atrás del panel se desenfoca (`panel.desenfoque`
-  sube a 24 si era menor) solo mientras se ve el panel.
-- El cajón pone debajo el fondo de pantalla del tema (el de los fondos por
-  hora) desenfocado. Si el tema no trae fondos por hora, el cajón queda con su
-  color casi opaco.
+- **Esmerilado** (0 a 100 %): menos es casi transparente y poco desenfocado;
+  más es lechoso y muy desenfocado.
+- **Dónde se usa**: panel, tarjetas y botones del panel, cajón, dock, carpetas
+  y fondo de los íconos del tema. Una parte sin vidrio se ve como la hace el
+  tema.
+- **Restablecer el vidrio** vuelve a todas las partes y al 50 %.
+
+En cada parte con vidrio:
+
+| Parte | Qué cambia |
+|---|---|
+| Panel | `fondoPanel` translúcido, sin `panel.imagenFondo`, borde de luz; con Android 12 o más lo de atrás se desenfoca mientras se ve |
+| Tarjetas y botones | `tarjeta`, `tarjetaAlta` y `apagado` translúcidos, borde de luz |
+| Cajón | `cajon` translúcido, sin `inicio.fondoCajon`; debajo, el fondo por hora del tema desenfocado (si el tema no trae fondos por hora, el color queda casi opaco) |
+| Dock | color de `tarjeta` translúcido, sin `inicio.fondoDock`, borde de luz |
+| Carpetas | `carpeta` y `carpetaAbierta` translúcidas, sin `iconos.fondoCarpeta` |
+| Fondo de los íconos | si el tema trae fondo para sus íconos (`iconos.fondoIcono` o `colores.fondoIcono`), va uno de vidrio en su lugar |
 
 Los colores de la letra, los botones prendidos, los íconos y el fondo de
 pantalla siguen siendo los del tema. Para que se vea bien, conviene que el
 tema use colores base parejos en `fondoPanel`, `tarjeta` y `cajon`.
+
+## Si al tema le faltan imágenes
+
+Las imágenes son opcionales; los colores no (si un color falta, se usa el del
+tema de la app). Lo que falte se cubre así:
+
+| Falta | Qué se ve |
+|---|---|
+| Fondo de pantalla o fondos por hora | El fondo que ya tenía el teléfono |
+| Fondo del cajón, del dock o del panel | Su color: `cajon`, `dock`, `fondoPanel` |
+| Fondo de las carpetas | El color `carpeta` (o el que se le puso a la carpeta) |
+| Fondo de los íconos (`iconos.fondoIcono`) | Una figura de `colores.fondoIcono`; sin ese color, los íconos van como vienen |
+| Ícono de una app en `iconos.apps` | El ícono de la app (o el del paquete de íconos) |
+| Imagen de un botón del panel | El ícono de siempre, con `sobreEncendido` / `sobreApagado` |
+| Imagen de botón apagado | La de prendido |
+| Un nivel de batería, Wi-Fi o datos | El nivel más cercano que haya; sin ninguno, el ícono de siempre |
+| Calcomanía o adorno | Nada |
+| Una letra (.ttf) | Sans |
+
+Una ruta que apunta a un archivo que no está cuenta como si faltara.
 
 ## Ejemplo: tema claro con panel de 3 columnas
 
