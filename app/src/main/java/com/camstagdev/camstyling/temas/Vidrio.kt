@@ -47,7 +47,7 @@ object Vidrio {
                 fondoPanel = vidrio(c.fondoPanel, 0.42f),
                 tarjeta = vidrio(c.tarjeta, 0.38f),
                 tarjetaAlta = vidrio(c.tarjetaAlta, 0.48f),
-                apagado = vidrio(c.apagado, 0.45f),
+                apagado = vidrio(c.apagado, 0.62f),
                 dock = vidrio(c.tarjeta, 0.30f),
                 cajon = vidrio(c.cajon, 0.55f),
                 carpeta = vidrio(c.tarjeta, 0.36f),
