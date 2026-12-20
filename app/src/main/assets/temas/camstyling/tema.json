@@ -61,7 +61,7 @@
     "adorno": null,
     "altoAdorno": 72,
     "iconosInterruptores": {},
-    "altoBotones": 44,
+    "altoBotones": 40,
     "animacion": "deslizar",
     "animacionBotones": "ninguna",
     "iconosEstado": {}

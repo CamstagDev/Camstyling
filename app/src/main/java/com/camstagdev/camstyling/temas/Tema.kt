@@ -268,7 +268,7 @@ data class AjustesPanel(
     val iconosInterruptores: Map<String, ImagenesBoton> = emptyMap(),
     val animacion: AnimacionPanel = AnimacionPanel.DESLIZAR,
     /** Alto de los botones del panel, en dp (los del mini son un poco más bajos). */
-    val altoBotones: Int = 44,
+    val altoBotones: Int = 40,
     val animacionBotones: AnimacionBotones = AnimacionBotones.NINGUNA,
     val iconosEstado: IconosEstado = IconosEstado(),
 ) {

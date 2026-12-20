@@ -32,7 +32,7 @@ import com.camstagdev.camstyling.temas.Tema
  * de Material) o MINIMO (deslizador fino sin ícono).
  */
 @Composable
-fun BarraDeValor(tema: Tema, estilo: EstiloBrillo, icono: ImageVector, valor: Float, alCambiar: (Float) -> Unit) {
+fun BarraDeValor(tema: Tema, estilo: EstiloBrillo, icono: ImageVector, valor: Float, alto: Int = 38, alCambiar: (Float) -> Unit) {
     val c = tema.colores
     val cambiar by rememberUpdatedState(alCambiar)
     when (estilo) {
@@ -41,7 +41,7 @@ fun BarraDeValor(tema: Tema, estilo: EstiloBrillo, icono: ImageVector, valor: Fl
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(42.dp)
+                    .height(alto.dp)
                     .clip(forma)
                     .background(c.apagado)
                     .pointerInput(Unit) {
@@ -55,7 +55,7 @@ fun BarraDeValor(tema: Tema, estilo: EstiloBrillo, icono: ImageVector, valor: Fl
                 Icon(
                     icono, contentDescription = null,
                     tint = if (valor > 0.12f) c.sobreEncendido else c.sobreApagado,
-                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp).size(22.dp),
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp).size((alto * 0.5f).coerceAtMost(22f).dp),
                 )
             }
         }

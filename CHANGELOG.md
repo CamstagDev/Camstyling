@@ -6,6 +6,10 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel aún más compacto: la batería (carga, porcentaje y temperatura) va
+  en una franja baja; los botones bajan a 40 dp; la barra de brillo es más
+  delgada y las dos de volumen (música y timbre) van lado a lado en una
+  sola fila.
 - Cajón: **Ocultar** (mantener presionada una app) la oculta al momento,
   sin pedir la contraseña ni abrir otra pantalla. La contraseña se sigue
   pidiendo para ver las ocultas y volver a mostrarlas, en Camstyling >

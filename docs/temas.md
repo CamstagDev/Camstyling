@@ -115,7 +115,7 @@ del lado (0 = cuadrado, 50 = círculo; por defecto 33).
 | `adorno` | Una imagen de adorno arriba del panel, de todo el ancho, por ejemplo `"imagenes/adorno.png"` (mejor con fondo transparente). Si `piezas` no dice dónde (`"adorno"`), va arriba de todo |
 | `altoAdorno` | Alto del adorno en dp (`24` a `240`, por defecto `72`) |
 | `iconosInterruptores` | Imágenes propias para los botones, por id: `{"wifi": "imagenes/wifi.png", "linterna": "imagenes/linterna.png"}`, o una prendido y otra apagado: `{"wifi": {"encendido": "imagenes/wifi-on.png", "apagado": "imagenes/wifi-off.png"}}`. Mejor cuadradas, con fondo transparente. Los que no estén usan su ícono normal |
-| `altoBotones` | Alto de los botones del panel en dp (`32` a `72`, por defecto `44`). Los del mini son un poco más bajos |
+| `altoBotones` | Alto de los botones del panel en dp (`32` a `72`, por defecto `40`). Los del mini son un poco más bajos |
 | `animacion` | Cómo entra el panel: `"deslizar"` (por defecto), `"rebote"` (desliza y rebota un poco al llegar), `"desvanecer"` (aparece en su lugar) o `"escala"` (crece desde arriba) |
 | `animacionBotones` | Qué hacen los botones al tocarlos: `"ninguna"` (por defecto), `"encoger"` (se hunden), `"rebote"` (rebotan) o `"brillo"` (destellan) |
 | `iconosEstado` | Íconos de estado (ver abajo) |
