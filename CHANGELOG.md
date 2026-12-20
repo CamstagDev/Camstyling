@@ -6,6 +6,10 @@ la versión nueva.
 
 ## Sin publicar
 
+- Efecto vidrio (Temas > Efectos): con cualquier tema, el panel, sus
+  tarjetas, el cajón, el dock y las carpetas quedan como vidrio esmerilado,
+  con los colores base y los íconos del tema. En Android 12 o más, lo de
+  atrás se desenfoca mientras se ven el panel o el cajón.
 - Temas: cada parte del día de los fondos por hora puede traer su color
   para la hora, la fecha y los nombres del inicio (claro en la noche, para
   que se lean sobre el fondo oscuro). El cajón no lo usa: sus nombres van

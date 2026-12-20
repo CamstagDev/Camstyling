@@ -312,6 +312,24 @@ Las imágenes que el editor reemplazó y nada usa ya no se incluyen.
 PNG para lo que lleva transparencia; JPG o WebP para fondos (pesan menos).
 Las imágenes muy grandes se leen achicadas.
 
+## Efecto vidrio
+
+En Temas > Efectos > Vidrio. No va en `tema.json`: se prende en el teléfono y
+sirve con cualquier tema. Mientras está prendido:
+
+- `fondoPanel`, `tarjeta`, `tarjetaAlta`, `apagado`, `cajon` y
+  `carpetaAbierta` se vuelven translúcidos (el mismo color, con menos
+  opacidad); el dock y las carpetas usan el color de `tarjeta` translúcido.
+- No se usan `panel.imagenFondo`, `inicio.fondoDock`, `inicio.fondoCajon` ni
+  `iconos.fondoCarpeta`.
+- El panel, sus tarjetas y el dock llevan un borde de luz fino.
+- Con Android 12 o más, lo de atrás se desenfoca (`panel.desenfoque` sube a 24
+  si era menor) solo mientras se ven el panel o el cajón.
+
+Los colores de la letra, los botones prendidos, los íconos y el fondo de
+pantalla siguen siendo los del tema. Para que se vea bien, conviene que el
+tema use colores base parejos en `fondoPanel`, `tarjeta` y `cajon`.
+
 ## Ejemplo: tema claro con panel de 3 columnas
 
 ```json

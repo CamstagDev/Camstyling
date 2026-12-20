@@ -25,9 +25,25 @@ object Temas {
     const val PREDETERMINADO = "camstyling"
     private const val MAXIMO_ZIP = 20L * 1024 * 1024
 
-    /** El tema elegido. */
+    /** El tema elegido, ya con los efectos que estén prendidos (ver [Vidrio]). */
     var actual by mutableStateOf<Tema?>(null)
         private set
+
+    /** El efecto vidrio, prendido para cualquier tema que se elija. */
+    var vidrio by mutableStateOf(false)
+        private set
+
+    /** Pone [tema] como el elegido, con los efectos encima. */
+    private fun poner(tema: Tema?) {
+        actual = tema?.let { if (vidrio) Vidrio.aplicar(it) else it }
+    }
+
+    fun ponerVidrio(contexto: Context, prendido: Boolean) {
+        prefs(contexto).edit { putBoolean("vidrio", prendido) }
+        vidrio = prendido
+        val id = prefs(contexto).getString("elegido", PREDETERMINADO) ?: PREDETERMINADO
+        poner(leer(contexto, id) ?: predeterminado(contexto))
+    }
 
     /** Sube cada vez que cambia la lista (importar o borrar). */
     var cambios by mutableIntStateOf(0)
@@ -53,10 +69,10 @@ object Temas {
     fun cargar(contexto: Context): Tema {
         actual?.let { return it }
         paqueteIconos = prefs(contexto).getString("paqueteIconos", null)
+        vidrio = prefs(contexto).getBoolean("vidrio", false)
         val id = prefs(contexto).getString("elegido", PREDETERMINADO) ?: PREDETERMINADO
-        val tema = leer(contexto, id) ?: predeterminado(contexto)
-        actual = tema
-        return tema
+        poner(leer(contexto, id) ?: predeterminado(contexto))
+        return actual!!
     }
 
     /** Vuelve a leer el tema elegido (por ejemplo, después de restaurar un respaldo). */
@@ -70,7 +86,7 @@ object Temas {
     fun elegir(contexto: Context, id: String) {
         val tema = leer(contexto, id) ?: return
         prefs(contexto).edit { putString("elegido", id) }
-        actual = tema
+        poner(tema)
         FondosDelTema.programar(contexto)
     }
 
@@ -119,7 +135,7 @@ object Temas {
             cambios++
             val leido = leer(contexto, tema.id) ?: error("El tema no se pudo leer")
             if (actual?.id == leido.id) {
-                actual = leido
+                poner(leido)
                 FondosDelTema.programar(contexto)
             }
             return leido
@@ -207,7 +223,7 @@ object Temas {
         File(dir, "tema.json").writeText(json.toString(2))
         cambios++
         if (actual?.id == id) {
-            actual = leer(contexto, id)
+            poner(leer(contexto, id))
             FondosDelTema.programar(contexto)
         }
     }

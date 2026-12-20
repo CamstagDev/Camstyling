@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -38,18 +39,20 @@ fun TemaDeCamstyling(contenido: @Composable () -> Unit) {
     val tema = Temas.actual ?: remember { Temas.cargar(contexto) }
     val c = tema.colores
     val colores = remember(c) {
+        // Con el vidrio, las tarjetas son translúcidas: en las pantallas de siempre (y en los diálogos) van opacas.
+        fun opaco(color: androidx.compose.ui.graphics.Color) = color.compositeOver(c.fondo)
         darkColorScheme(
             primary = c.acento,
             onPrimary = c.sobreAcento,
-            secondaryContainer = c.tarjetaAlta,
+            secondaryContainer = opaco(c.tarjetaAlta),
             onSecondaryContainer = c.texto,
             background = c.fondo,
             onBackground = c.texto,
             surface = c.fondo,
             onSurface = c.texto,
-            surfaceContainer = c.tarjeta,
-            surfaceContainerHigh = c.tarjetaAlta,
-            surfaceContainerHighest = c.tarjetaAlta,
+            surfaceContainer = opaco(c.tarjeta),
+            surfaceContainerHigh = opaco(c.tarjetaAlta),
+            surfaceContainerHighest = opaco(c.tarjetaAlta),
             onSurfaceVariant = c.textoSuave,
             error = c.error,
         )

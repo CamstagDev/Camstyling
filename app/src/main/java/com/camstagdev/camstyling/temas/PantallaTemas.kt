@@ -211,6 +211,23 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
 
             item { BotonesDelPanel(ajustes, actual.panel.interruptores, cambios) { cambios++ } }
 
+            item { Titulo("Efectos") }
+            item {
+                Tarjeta {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Vidrio", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Switch(checked = Temas.vidrio, onCheckedChange = { Temas.ponerVidrio(contexto, it) })
+                    }
+                    Explicacion(
+                        "Sirve con cualquier tema: el panel, sus tarjetas, el cajón, el dock y las carpetas se vuelven vidrio " +
+                            "esmerilado. Se quedan los colores base del tema y sus íconos; las imágenes de fondo de esos " +
+                            "contenedores no se usan mientras esté prendido." +
+                            if (Vidrio.puedeDesenfocar) " Lo de atrás se desenfoca solo mientras ves el panel o el cajón."
+                            else " En este teléfono (Android 11 o menos) queda translúcido, sin desenfoque.",
+                    )
+                }
+            }
+
             item { Titulo("Temas") }
             item {
                 Explicacion(
