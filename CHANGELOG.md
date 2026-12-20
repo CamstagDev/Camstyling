@@ -8,7 +8,8 @@ la versión nueva.
 
 - Temas: cada parte del día de los fondos por hora puede traer su color
   para la hora, la fecha y los nombres del inicio (claro en la noche, para
-  que se lean sobre el fondo oscuro). Se elige en Temas > Editar > Fondos
+  que se lean sobre el fondo oscuro). El cajón no lo usa: sus nombres van
+  siempre con `textoInicio`, sobre su propio fondo. Se elige en Temas > Editar > Fondos
   por hora.
 - Los íconos de la barra de estado (hora, batería, señal) se ponen oscuros
   sobre fondos claros: en el cajón, en el inicio con letra oscura y en las

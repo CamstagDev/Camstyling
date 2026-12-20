@@ -93,6 +93,9 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
     }
 
     val tema = LocalTema.current
+    // El cajón tiene su propio fondo (color "cajon"): los nombres usan siempre "textoInicio", no el color
+    // de la parte del día, que es para el fondo de pantalla (claro de noche no se leería sobre un cajón claro).
+    val textoCajon = tema.colores.textoInicio
     val imagen = rememberImagenDelTema(tema, tema.inicio.fondoCajon)
     Column(
         Modifier
@@ -141,13 +144,13 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
             }
             items(carpetas, key = { "carpeta-" + it.id }) { c ->
                 IconoCarpeta(
-                    lanzador, c, comoSeVe,
+                    lanzador, c, comoSeVe, colorTexto = textoCajon,
                     alTocar = { alAbrirCarpeta(c.id) },
                     alMantener = { alMantener(Objetivo.CarpetaDelCajon(c.id)) },
                 )
             }
             items(visibles, key = { it.clave }) { app ->
-                IconoApp(app, comoSeVe, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })
+                IconoApp(app, comoSeVe, colorTexto = textoCajon, alTocar = { abrir(app) }, alMantener = { alMantener(Objetivo.EnCajon(app.clave)) })
             }
             otros.filter { it !== calculo }.forEachIndexed { i, r ->
                 item(key = "otro$i", span = { GridItemSpan(maxLineSpan) }) { FilaResultado(r) { r.accion(lanzador); alCerrar() } }
