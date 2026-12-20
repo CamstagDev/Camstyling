@@ -79,6 +79,8 @@ class Catalogo(contexto: Context, private val alcance: CoroutineScope) {
     private var carga: Job? = null
 
     /** Los íconos propios del tema en uso, por paquete o por "paquete/clase" (iconos.apps). */
+    // Se cambia en el hilo principal y se lee al dibujar los íconos en segundo plano.
+    @Volatile
     private var iconosDelTema: Map<String, File> = emptyMap()
     private var huellaDelTema: Map<String, Long> = emptyMap()
 

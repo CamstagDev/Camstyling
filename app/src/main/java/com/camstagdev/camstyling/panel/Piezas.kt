@@ -387,7 +387,7 @@ private fun BotonInterruptor(i: Interruptor, c: ContextoPieza, alto: Int, conNom
             val propia = rememberImagenDelTema(c.tema, rutaPropia, maximo = 256)
             if (propia != null) {
                 // Las imágenes de los temas traen detalles (un lazo, una carita): más grandes que un ícono normal para que se vean.
-                Image(propia, contentDescription = nombre, contentScale = ContentScale.Fit, modifier = Modifier.size((alto * 0.7f).dp))
+                Image(propia, contentDescription = nombre, contentScale = ContentScale.Fit, modifier = Modifier.size((alto * 0.65f).dp))
             } else {
                 Icon(icono, contentDescription = nombre, tint = if (prendido == true) col.sobreEncendido else col.sobreApagado)
             }
@@ -664,39 +664,42 @@ private fun Bateria(c: ContextoPieza) {
 
     val rutaImagen = c.tema.panel.iconosEstado.deBateria(e.nivel, e.cargando)
     val imagen = rememberImagenDelTema(c.tema, rutaImagen, maximo = 256)
-    Tarjeta(c) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    // Compacta: una sola franja baja, para que el panel deje ver las notificaciones.
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(c.tema.formas.tarjeta.dp)).background(col.tarjeta)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (imagen != null) {
-            Image(imagen, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(48.dp))
-            Spacer(Modifier.width(12.dp))
+            Image(imagen, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(30.dp))
+            Spacer(Modifier.width(8.dp))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (c.tema.panel.estiloBateria) {
-            EstiloBateria.ANILLO -> Row(verticalAlignment = Alignment.CenterVertically) {
+            EstiloBateria.ANILLO -> {
                 Box(contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         progress = { e.nivel / 100f }, color = col.encendido, trackColor = col.apagado,
-                        strokeWidth = 6.dp, strokeCap = StrokeCap.Round, modifier = Modifier.size(64.dp),
+                        strokeWidth = 3.dp, strokeCap = StrokeCap.Round, modifier = Modifier.size(34.dp),
                     )
-                    Text("${e.nivel}", color = col.texto, fontWeight = FontWeight.Bold)
+                    Text("${e.nivel}", color = col.texto, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                 }
-                Spacer(Modifier.width(14.dp))
-                Text(detalle, color = col.textoSuave)
+                Spacer(Modifier.width(10.dp))
+                Text(detalle, color = col.textoSuave, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            EstiloBateria.BARRA -> {
+            EstiloBateria.BARRA -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (e.cargando && imagen == null) Icon(Icons.Outlined.BatteryChargingFull, contentDescription = null, tint = col.acento)
-                    Text(" ${e.nivel} %", color = col.texto, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                    if (e.cargando && imagen == null) {
+                        Icon(Icons.Outlined.BatteryChargingFull, contentDescription = null, tint = col.acento, modifier = Modifier.size(16.dp))
+                    }
+                    Text("${e.nivel} %", color = col.texto, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                    Text("  $detalle", color = col.textoSuave, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 LinearProgressIndicator(
                     progress = { e.nivel / 100f }, color = col.encendido, trackColor = col.apagado, strokeCap = StrokeCap.Round,
-                    modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(c.tema.formas.barra.dp)),
+                    modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(c.tema.formas.barra.dp)),
                 )
-                Text(detalle, color = col.textoSuave, fontSize = 13.sp)
             }
-            EstiloBateria.TEXTO -> Text("Batería ${e.nivel} % · $detalle", color = col.texto)
-        }
-        }
+            EstiloBateria.TEXTO -> Text("Batería ${e.nivel} % · $detalle", color = col.texto, fontSize = 13.sp)
         }
     }
 }
@@ -744,15 +747,16 @@ private fun Volumen(c: ContextoPieza) {
     fun Canal(canal: Int, icono: androidx.compose.ui.graphics.vector.ImageVector, minimo: Int) {
         val maximo = audio.getStreamMaxVolume(canal).coerceAtLeast(1)
         var valor by remember(c.version) { mutableStateOf(audio.getStreamVolume(canal) / maximo.toFloat()) }
-        BarraDeValor(c.tema, c.tema.panel.estiloBrillo, icono, valor) { v ->
+        BarraDeValor(c.tema, c.tema.panel.estiloBrillo, icono, valor, alto = 32) { v ->
             valor = v
             runCatching { audio.setStreamVolume(canal, (v * maximo).toInt().coerceIn(minimo, maximo), 0) }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Canal(AudioManager.STREAM_MUSIC, Icons.Outlined.MusicNote, 0)
+    // Las dos barras en una fila, mitad y mitad, y más delgadas que la del brillo.
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f)) { Canal(AudioManager.STREAM_MUSIC, Icons.Outlined.MusicNote, 0) }
         // El timbre nunca llega a 0: eso pasaría el teléfono a vibrar.
-        Canal(AudioManager.STREAM_RING, Icons.Outlined.PhoneInTalk, 1)
+        Box(Modifier.weight(1f)) { Canal(AudioManager.STREAM_RING, Icons.Outlined.PhoneInTalk, 1) }
     }
 }
 
