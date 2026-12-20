@@ -702,7 +702,6 @@ private fun Bateria(c: ContextoPieza) {
             EstiloBateria.TEXTO -> Text("Batería ${e.nivel} % · $detalle", color = col.texto, fontSize = 13.sp)
         }
     }
-    }
 }
 
 private fun textoDuracion(ms: Long): String {
