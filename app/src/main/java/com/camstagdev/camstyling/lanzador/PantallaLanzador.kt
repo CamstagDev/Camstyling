@@ -3,10 +3,8 @@
 package com.camstagdev.camstyling.lanzador
 
 import android.content.Intent
-import android.os.Build
 import android.provider.AlarmClock
 import android.view.Gravity
-import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.Toast
@@ -192,22 +190,10 @@ fun PantallaLanzador(lanzador: Lanzador) {
         }
     }
 
-    // Efecto vidrio: con el cajón o el panel abiertos, lo de atrás (el inicio y el fondo de pantalla) se desenfoca.
-    val desenfocar = Temas.vidrio && Vidrio.puedeDesenfocar && (cajon || panel.visible)
+    // Efecto vidrio: con el panel del inicio abierto, el inicio de atrás se desenfoca. El cajón tapa el inicio
+    // con su propio fondo de pantalla desenfocado (ver Cajon), así no se ven manchas de los íconos.
+    val desenfocar = Temas.vidrio && Vidrio.puedeDesenfocar && panel.visible && !cajon
     val desenfoqueInicio by animateDpAsState(if (desenfocar) Vidrio.DESENFOQUE.dp else 0.dp, label = "desenfoque")
-    LaunchedEffect(desenfocar) {
-        if (Build.VERSION.SDK_INT >= 31) runCatching {
-            val ventana = lanzador.window
-            if (desenfocar) {
-                ventana.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                ventana.attributes = ventana.attributes.apply {
-                    blurBehindRadius = (Vidrio.DESENFOQUE * lanzador.resources.displayMetrics.density).toInt()
-                }
-            } else {
-                ventana.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            }
-        }
-    }
 
     // Barra de estado escondida (aparece un rato al deslizar desde arriba).
     LaunchedEffect(escritorio.ocultarBarraEstado) {

@@ -222,7 +222,7 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
                         "Sirve con cualquier tema: el panel, sus tarjetas, el cajón, el dock y las carpetas se vuelven vidrio " +
                             "esmerilado. Se quedan los colores base del tema y sus íconos; las imágenes de fondo de esos " +
                             "contenedores no se usan mientras esté prendido." +
-                            if (Vidrio.puedeDesenfocar) " Lo de atrás se desenfoca solo mientras ves el panel o el cajón."
+                            if (Vidrio.puedeDesenfocar) " Lo de atrás del panel y del cajón se desenfoca solo mientras los ves."
                             else " En este teléfono (Android 11 o menos) queda translúcido, sin desenfoque.",
                     )
                 }

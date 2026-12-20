@@ -43,6 +43,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.temas.LocalTema
+import com.camstagdev.camstyling.temas.Temas
+import com.camstagdev.camstyling.temas.Vidrio
 import com.camstagdev.camstyling.temas.rememberImagenDelTema
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -97,10 +99,15 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
     // de la parte del día, que es para el fondo de pantalla (claro de noche no se leería sobre un cajón claro).
     val textoCajon = tema.colores.textoInicio
     val imagen = rememberImagenDelTema(tema, tema.inicio.fondoCajon)
+    // Con el vidrio, el cajón pone debajo el fondo de pantalla del tema muy desenfocado: leído chiquito y
+    // estirado, que es barato y sirve en cualquier Android. Si el tema no pone el fondo, queda solo el color.
+    val fondoVidrio = if (Temas.vidrio) Vidrio.fondoDePantallaDe(tema) else null
+    val imagenVidrio = rememberImagenDelTema(tema, fondoVidrio, maximo = Vidrio.LADO_DEL_FONDO)
     Column(
         Modifier
             .fillMaxSize()
-            .background(tema.colores.cajon)
+            .then(imagenVidrio?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier)
+            .background(if (Temas.vidrio && imagenVidrio == null) tema.colores.cajon.copy(alpha = 0.85f) else tema.colores.cajon)
             .then(imagen?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier)
             .margenesDeInicio(),
     ) {

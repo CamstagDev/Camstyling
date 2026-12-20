@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.camstagdev.camstyling.MainActivity
 import com.camstagdev.camstyling.avisos.EscuchaNotificaciones
+import com.camstagdev.camstyling.panel.ServicioPanel
 import com.camstagdev.camstyling.ui.Modulo
 import com.camstagdev.camstyling.ui.TemaCamstyling
 import kotlinx.coroutines.CoroutineScope
@@ -132,7 +133,11 @@ class Lanzador : ComponentActivity() {
 
     override fun onNewIntent(intento: Intent) {
         super.onNewIntent(intento)
-        if (intento.action == Intent.ACTION_MAIN) vueltasAlInicio++
+        if (intento.action == Intent.ACTION_MAIN) {
+            vueltasAlInicio++
+            // Inicio también cierra el panel que baja sobre todo (es otra ventana: no se entera solo).
+            ServicioPanel.activo?.cerrarPanel()
+        }
     }
 
     /** Cuántas veces se abrió cada app desde el inicio (para ordenar el cajón por uso). Solo en el teléfono. */

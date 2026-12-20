@@ -323,8 +323,11 @@ sirve con cualquier tema. Mientras está prendido:
 - No se usan `panel.imagenFondo`, `inicio.fondoDock`, `inicio.fondoCajon` ni
   `iconos.fondoCarpeta`.
 - El panel, sus tarjetas y el dock llevan un borde de luz fino.
-- Con Android 12 o más, lo de atrás se desenfoca (`panel.desenfoque` sube a 24
-  si era menor) solo mientras se ven el panel o el cajón.
+- Con Android 12 o más, lo de atrás del panel se desenfoca (`panel.desenfoque`
+  sube a 24 si era menor) solo mientras se ve el panel.
+- El cajón pone debajo el fondo de pantalla del tema (el de los fondos por
+  hora) desenfocado. Si el tema no trae fondos por hora, el cajón queda con su
+  color casi opaco.
 
 Los colores de la letra, los botones prendidos, los íconos y el fondo de
 pantalla siguen siendo los del tema. Para que se vea bien, conviene que el
