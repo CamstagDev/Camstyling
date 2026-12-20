@@ -255,6 +255,10 @@ La letra de la hora es `letra.reloj` y su grosor `letra.pesoReloj`.
 }
 ```
 
+  Cada parte puede traer `"colorTexto"` (por ejemplo `"#FFF5F8"` en la noche):
+  el color de la hora, la fecha y los nombres del inicio mientras dure, para
+  que se lean sobre un fondo oscuro. Sin él se usa `textoInicio`.
+
   `pantalla` es `"las_dos"`, `"inicio"` o `"bloqueo"`. Una parte sin imagen
   deja la que estaba. El cambio lo hace Android a esa hora (puede tardar unos
   minutos si el teléfono duerme), sin nada prendido. Mientras el tema en uso

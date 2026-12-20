@@ -361,6 +361,23 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
                             }
                         }
                         Imagen(listOf("inicio", "fondosPorHora", parte.clave, "imagen"), "Fondo de la ${parte.nombre.lowercase()}", "Vertical 9:16.")
+                        val colorParte = f?.colorTexto
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                                editandoColor = Triple(
+                                    listOf("inicio", "fondosPorHora", parte.clave, "colorTexto"),
+                                    "Hora y nombres en la ${parte.nombre.lowercase()}", colorParte ?: tema.colores.textoInicio,
+                                )
+                            }.padding(vertical = 6.dp),
+                        ) {
+                            Muestra(colorParte ?: tema.colores.textoInicio, 28)
+                            Spacer(Modifier.width(12.dp))
+                            Text(if (colorParte == null) "Hora y nombres: los de siempre" else "Hora y nombres: color propio", Modifier.weight(1f))
+                            if (colorParte != null) {
+                                TextButton(onClick = { ponerEn(listOf("inicio", "fondosPorHora", parte.clave, "colorTexto"), JSONObject.NULL); guardar() }) { Text("Quitar") }
+                            }
+                        }
                     }
                 }
             }

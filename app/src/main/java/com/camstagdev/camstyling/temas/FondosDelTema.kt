@@ -2,6 +2,10 @@ package com.camstagdev.camstyling.temas
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.core.content.edit
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -11,10 +15,10 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.camstagdev.camstyling.fondos.Fondos
 import com.camstagdev.camstyling.fondos.Pantalla
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.time.LocalTime
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Los fondos por hora del tema (inicio.fondosPorHora): una imagen para la
@@ -26,6 +30,19 @@ import java.util.concurrent.TimeUnit
 object FondosDelTema {
 
     private const val NOMBRE = "fondos-del-tema"
+
+    /** La parte del día que se ve ahora en el inicio (la actualiza el inicio al cambiar de parte). */
+    var parteVista by mutableStateOf<ParteDelDia?>(null)
+
+    /**
+     * El color de la hora y los nombres del inicio ahora: el de la parte del
+     * día si el tema trae uno, o null para el de siempre.
+     */
+    fun colorTextoAhora(tema: Tema): Color? {
+        val fondos = tema.inicio.fondosPorHora
+        if (!fondos.enUso) return null
+        return fondos.franjas[parteVista ?: parteActual(tema)]?.colorTexto
+    }
 
     /** Si el tema en uso controla el fondo (entonces el cambio con fotos de una carpeta se pausa). */
     fun controlaElFondo(contexto: Context): Boolean = Temas.cargar(contexto).inicio.fondosPorHora.enUso
@@ -92,3 +109,6 @@ class CambioDeFondoDelTema(contexto: Context, parametros: WorkerParameters) : Co
         Result.success()
     }
 }
+
+/** El color del texto del inicio ahora (cambia con la parte del día si el tema lo pide). */
+fun colorTextoInicio(tema: Tema): Color = FondosDelTema.colorTextoAhora(tema) ?: tema.colores.textoInicio

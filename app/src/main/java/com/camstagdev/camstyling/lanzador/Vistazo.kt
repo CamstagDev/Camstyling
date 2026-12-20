@@ -38,11 +38,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.camstagdev.camstyling.temas.LocalTema
+import com.camstagdev.camstyling.temas.colorTextoInicio
 import com.camstagdev.camstyling.temas.familia
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.Date
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * "De un vistazo": la fecha, la próxima alarma y el próximo evento del
@@ -124,7 +125,7 @@ fun DeUnVistazo(lanzador: Lanzador, conFecha: Boolean) {
     }
     val letra = remember(tema) { familia(tema) }
     val estilo = TextStyle(
-        color = tema.colores.textoInicio,
+        color = colorTextoInicio(tema),
         fontFamily = letra,
         fontSize = 15.sp,
         shadow = if (tema.inicio.sombraTexto) Shadow(androidx.compose.ui.graphics.Color(0x66000000), blurRadius = 6f) else null,

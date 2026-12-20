@@ -1,5 +1,6 @@
 package com.camstagdev.camstyling.temas
 
+import android.app.Activity
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import androidx.compose.foundation.shape.CircleShape
@@ -9,16 +10,20 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.core.view.WindowCompat
 
 /** El tema elegido, para cualquier pantalla que lo quiera leer directo. */
 val LocalTema = staticCompositionLocalOf<Tema> { error("Falta TemaDeCamstyling") }
@@ -50,6 +55,16 @@ fun TemaDeCamstyling(contenido: @Composable () -> Unit) {
         )
     }
     val letra = remember(tema) { tipografia(tema) }
+    // Las pantallas de Camstyling: íconos de la barra de estado oscuros si el fondo del tema es claro.
+    val vista = LocalView.current
+    val claro = c.fondo.luminance() > 0.5f
+    LaunchedEffect(claro) {
+        val ventana = (vista.context as? Activity)?.window ?: return@LaunchedEffect
+        WindowCompat.getInsetsController(ventana, vista).apply {
+            isAppearanceLightStatusBars = claro
+            isAppearanceLightNavigationBars = claro
+        }
+    }
     CompositionLocalProvider(LocalTema provides tema) {
         MaterialTheme(colorScheme = colores, typography = letra, content = contenido)
     }

@@ -68,6 +68,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -94,9 +95,11 @@ import com.camstagdev.camstyling.panel.EstadoPanel
 import com.camstagdev.camstyling.panel.Interruptores
 import com.camstagdev.camstyling.panel.PanelRapido
 import com.camstagdev.camstyling.panel.ServicioPanel
+import com.camstagdev.camstyling.temas.FondosDelTema
 import com.camstagdev.camstyling.temas.LadoCalcomania
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.temas.Temas
+import com.camstagdev.camstyling.temas.colorTextoInicio
 import com.camstagdev.camstyling.temas.formaDeIcono
 import com.camstagdev.camstyling.temas.rememberImagenDelTema
 import com.camstagdev.camstyling.temas.tipoDeLetra
@@ -155,6 +158,31 @@ fun PantallaLanzador(lanzador: Lanzador) {
                 if (destino > lanzador.escritorio.paginas.lastIndex && destino >= 0) lanzador.cambiar(lanzador.escritorio.nuevaPagina())
                 if (destino >= 0) { delay(50); paginas.animateScrollToPage(destino.coerceAtMost(lanzador.escritorio.paginas.lastIndex)) }
             }
+        }
+    }
+
+    // Los fondos por hora: saber qué parte del día se ve, para los colores del texto. Despierta solo al cambiar de parte.
+    val temaAhora = LocalTema.current
+    LaunchedEffect(temaAhora.inicio.fondosPorHora, lanzador.vecesAlFrente) {
+        val fondos = temaAhora.inicio.fondosPorHora
+        if (!fondos.enUso) {
+            FondosDelTema.parteVista = null
+            return@LaunchedEffect
+        }
+        while (true) {
+            FondosDelTema.parteVista = FondosDelTema.parteActual(temaAhora)
+            val ahora = java.time.LocalTime.now()
+            delay(fondos.minutosHastaElCambio(ahora.hour * 60 + ahora.minute) * 60_000L - ahora.second * 1000L + 1000L)
+        }
+    }
+
+    // Íconos de la barra de estado oscuros sobre lo claro (el cajón rosado, un inicio con letra oscura) y claros sobre lo oscuro.
+    val barrasClaras = if (cajon) temaAhora.colores.cajon.luminance() > 0.5f else colorTextoInicio(temaAhora).luminance() < 0.5f
+    LaunchedEffect(barrasClaras) {
+        val ventana = lanzador.window
+        WindowCompat.getInsetsController(ventana, ventana.decorView).apply {
+            isAppearanceLightStatusBars = barrasClaras
+            isAppearanceLightNavigationBars = barrasClaras
         }
     }
 
@@ -414,8 +442,10 @@ private fun RelojConCalcomania() {
 private fun Reloj(arriba: Dp = 24.dp, anchoCompleto: Boolean = true) {
     val tema = LocalTema.current
     val reloj = tema.reloj
-    val colorHora = (reloj.color ?: tema.colores.textoInicio).toArgb()
-    val colorFecha = (reloj.colorFecha ?: reloj.color ?: tema.colores.textoInicio).toArgb()
+    // Una parte del día con su propio color (la noche, con fondo oscuro) manda sobre los del reloj.
+    val dePorHora = FondosDelTema.colorTextoAhora(tema)
+    val colorHora = (dePorHora ?: reloj.color ?: tema.colores.textoInicio).toArgb()
+    val colorFecha = (dePorHora ?: reloj.colorFecha ?: reloj.color ?: tema.colores.textoInicio).toArgb()
     val sombra = if (tema.inicio.sombraTexto) 0x66000000 else 0
     val tamano = tema.inicio.tamanoReloj.toFloat()
     val letraHora = remember(tema) { tipoDeLetraReloj(tema) }
@@ -575,7 +605,7 @@ private fun Pagina(
             Text(
                 "Desliza hacia arriba para ver tus apps.\nMantén presionada una para agregarla aquí.\n" +
                     "Mantén presionado un espacio vacío para los ajustes y los widgets.",
-                color = LocalTema.current.colores.textoInicio.copy(alpha = 0.85f),
+                color = colorTextoInicio(LocalTema.current).copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
@@ -630,7 +660,7 @@ fun IconoApp(
         if (escritorio.conNombres) {
             Text(
                 app.etiqueta,
-                color = colorTexto ?: tema.colores.textoInicio,
+                color = colorTexto ?: colorTextoInicio(tema),
                 fontSize = escritorio.tamanoLetra.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -722,7 +752,7 @@ fun IconoCarpeta(
         }
         if (escritorio.conNombres) {
             Text(
-                carpeta.nombre, color = colorTexto ?: tema.colores.textoInicio, fontSize = escritorio.tamanoLetra.sp, maxLines = 1,
+                carpeta.nombre, color = colorTexto ?: colorTextoInicio(tema), fontSize = escritorio.tamanoLetra.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
             )
         }
