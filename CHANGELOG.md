@@ -11,6 +11,9 @@ la versión nueva.
   con los colores base y los íconos del tema. En Android 12 o más, lo de
   atrás del panel se desenfoca; el cajón usa el fondo del tema desenfocado.
 - El botón de inicio cierra también el panel que baja sobre todo.
+- Temas: `iconos.fondoIcono`, una imagen que va detrás de los íconos de apps
+  del tema (que así van sin fondo). Con el vidrio, en su lugar va un fondo
+  esmerilado. Se pone en Temas > Editar > Imágenes.
 - Temas: cada parte del día de los fondos por hora puede traer su color
   para la hora, la fecha y los nombres del inicio (claro en la noche, para
   que se lean sobre el fondo oscuro). El cajón no lo usa: sus nombres van

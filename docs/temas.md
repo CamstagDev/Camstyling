@@ -282,6 +282,11 @@ La letra de la hora es `letra.reloj` y su grosor `letra.pesoReloj`.
   persona le puso a mano a una app manda sobre el del tema. En
   **Temas > Editar > Íconos de las apps**, **Copiar mis íconos al tema** guarda
   ahí los que pusiste a mano, para que viajen en el .zip.
+- `fondoIcono`: imagen que va detrás de cada ícono de `apps` (cuadrada, con
+  fondo transparente, por ejemplo un círculo con lunares). Así los íconos de
+  `apps` se hacen sin fondo, solo el dibujo, y van un poco más chicos encima.
+  Con el efecto vidrio no se usa: en su lugar va un fondo de vidrio
+  esmerilado. Sin `fondoIcono`, los íconos de `apps` se ven tal cual vienen.
 
 Los colores de las carpetas son `carpeta` y `carpetaAbierta` (en `colores`)
 y sus esquinas `formas.carpeta`.
@@ -308,6 +313,7 @@ Las imágenes que el editor reemplazó y nada usa ya no se incluyen.
 | `iconos.apps` | cuadrada | 192 × 192 |
 | `fondosPorHora` | vertical 9:16 | 1080 × 1920 o más |
 | `fondoCarpeta` | cuadrada | 256 × 256 |
+| `fondoIcono` | cuadrada, fondo transparente | 256 × 256 |
 
 PNG para lo que lleva transparencia; JPG o WebP para fondos (pesan menos).
 Las imágenes muy grandes se leen achicadas.
@@ -323,6 +329,8 @@ sirve con cualquier tema. Mientras está prendido:
 - No se usan `panel.imagenFondo`, `inicio.fondoDock`, `inicio.fondoCajon` ni
   `iconos.fondoCarpeta`.
 - El panel, sus tarjetas y el dock llevan un borde de luz fino.
+- Si el tema tiene `iconos.fondoIcono`, sus íconos de apps van sobre un fondo
+  de vidrio esmerilado en vez de esa imagen.
 - Con Android 12 o más, lo de atrás del panel se desenfoca (`panel.desenfoque`
   sube a 24 si era menor) solo mientras se ve el panel.
 - El cajón pone debajo el fondo de pantalla del tema (el de los fondos por
