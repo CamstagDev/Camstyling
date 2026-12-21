@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -789,7 +790,22 @@ private fun Notificaciones(c: ContextoPieza) {
             escucha == null -> Text("Hace falta el acceso a notificaciones (módulo Tonos).", color = col.textoSuave)
             avisos.isEmpty() -> Text("Nada nuevo.", color = col.textoSuave)
             else -> avisos.groupBy { it.packageName }.forEach { (paquete, deApp) ->
-                Text(nombreDeApp(contexto, paquete), color = col.acento, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                // El nombre de la app y, si tiene varias que se pueden borrar, un botón para borrar solo las de ella.
+                val borrables = deApp.filter { it.isClearable }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Text(nombreDeApp(contexto, paquete), color = col.acento, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    if (borrables.size > 1) {
+                        TextButton(
+                            onClick = {
+                                borrables.forEach { a -> runCatching { escucha.cancelNotification(a.key) } }
+                                abiertas = abiertas - paquete
+                                c.refrescar()
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier.height(28.dp),
+                        ) { Text("Borrar las ${borrables.size}", color = col.acento, fontSize = 12.sp) }
+                    }
+                }
                 val todas = paquete in abiertas
                 (if (todas) deApp else deApp.take(3)).forEach { a ->
                     key(a.key) { FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }

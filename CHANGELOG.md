@@ -6,6 +6,8 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: junto al nombre de cada app en Notificaciones, "Borrar las N" borra
+  solo las de esa app (si tiene más de una que se pueda borrar).
 - Panel: las notificaciones fijas (un pedido de Rappi, un viaje) que se ven en
   el mini ya no desaparecen en el panel completo cuando el tema no tiene la
   pieza "En curso": se agrega sola antes de las notificaciones.
