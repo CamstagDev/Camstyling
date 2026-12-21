@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.temas.AjustesPanel
 import com.camstagdev.camstyling.temas.AnimacionPanel
 import com.camstagdev.camstyling.temas.LocalTema
 import com.camstagdev.camstyling.temas.ParteVidrio
@@ -165,7 +166,7 @@ fun PanelRapido(estado: EstadoPanel, enSistema: Boolean, alCerrar: () -> Unit) {
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             // Si el tema trae adorno y no dice dónde, va arriba de todo.
-                            val piezas = if (tema.panel.adorno != null && "adorno" !in tema.panel.piezas) listOf("adorno") + tema.panel.piezas else tema.panel.piezas
+                            val piezas = piezasDelCompleto(tema.panel)
                             piezas.forEach { id -> Piezas.todas[id]?.invoke(contexto) }
                         }
                     },
@@ -287,4 +288,21 @@ private class ArrastreAnidado(private val estado: EstadoPanel) : NestedScrollCon
         estado.soltar(available.y)
         return available
     }
+}
+
+/**
+ * Las piezas del panel completo, en el orden del tema. Si el tema trae adorno y no dice dónde, va arriba.
+ * Lo "en curso" (las notificaciones fijas, como un pedido o un viaje) y lo que suena nunca entran en
+ * "notificaciones": si el mini los muestra y el tema no los nombra, se ponen antes de las notificaciones, para
+ * que lo que se vio en el mini no desaparezca al bajar el panel.
+ */
+internal fun piezasDelCompleto(panel: AjustesPanel): List<String> {
+    var piezas = panel.piezas
+    if (panel.adorno != null && "adorno" !in piezas) piezas = listOf("adorno") + piezas
+    if (panel.mini.enCurso) {
+        val faltan = listOf("multimedia", "encurso").filter { it !in piezas }
+        val donde = piezas.indexOf("notificaciones").takeIf { it >= 0 } ?: piezas.size
+        piezas = piezas.take(donde) + faltan + piezas.drop(donde)
+    }
+    return piezas
 }
