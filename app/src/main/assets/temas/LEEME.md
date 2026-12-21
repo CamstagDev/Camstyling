@@ -159,7 +159,7 @@ Quien use el tema puede apagar el mini o elegir otros botones en
 | `bateria` | Nivel, cómo carga, cuánto falta para llenarse, temperatura, aviso de límite |
 | `perfiles` | Los perfiles de Camstyling para elegir uno a mano |
 | `volumen` | Barras de volumen de música y de timbre |
-| `notificaciones` | Las notificaciones de la barra por app, para abrir o descartar; acceso al historial |
+| `notificaciones` | Las notificaciones de la barra por app, para abrir o descartar (una, todas las de una app o todas); acceso al historial |
 
 Si el mini muestra lo que suena y lo que está en curso (`mini.enCurso`, que
 viene prendido) y `piezas` no tiene `multimedia` o `encurso`, el panel
