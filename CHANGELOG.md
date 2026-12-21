@@ -6,6 +6,9 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: las notificaciones fijas (un pedido de Rappi, un viaje) que se ven en
+  el mini ya no desaparecen en el panel completo cuando el tema no tiene la
+  pieza "En curso": se agrega sola antes de las notificaciones.
 - Vidrio ajustable (Temas > Efectos > Vidrio): cuánto esmerilado (0 a 100 %)
   y en qué partes (panel, tarjetas, cajón, dock, carpetas, fondo de los
   íconos), con un botón para restablecerlo. El cajón ahora se desenfoca suave

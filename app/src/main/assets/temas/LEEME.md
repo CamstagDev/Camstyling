@@ -161,6 +161,11 @@ Quien use el tema puede apagar el mini o elegir otros botones en
 | `volumen` | Barras de volumen de música y de timbre |
 | `notificaciones` | Las notificaciones de la barra por app, para abrir o descartar; acceso al historial |
 
+Si el mini muestra lo que suena y lo que está en curso (`mini.enCurso`, que
+viene prendido) y `piezas` no tiene `multimedia` o `encurso`, el panel
+completo las agrega solas antes de `notificaciones`. Así una notificación fija
+(un pedido, un viaje) que se ve en el mini no desaparece al bajar el panel.
+
 **Interruptores** (`interruptores`):
 
 | Id | Qué hace |
