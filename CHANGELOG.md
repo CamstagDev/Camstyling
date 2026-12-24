@@ -6,6 +6,11 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: la X (o deslizar) también quita las notificaciones que la app dejó
+  fijas, como el seguimiento de un pedido de Rappi que espera la calificación.
+  Android no deja borrarlas desde otra app, así que se apartan y, si la app
+  las vuelve a poner iguales, se apartan otra vez; si cambian (un pedido
+  nuevo), se vuelven a ver. En "En curso" cada fila tiene su X.
 - Panel: junto al nombre de cada app en Notificaciones, "Borrar las N" borra
   solo las de esa app (si tiene más de una que se pueda borrar).
 - Panel: las notificaciones fijas (un pedido de Rappi, un viaje) que se ven en
