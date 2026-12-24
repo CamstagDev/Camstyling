@@ -60,10 +60,13 @@ object Vidrio {
     fun ladoDelFondo(a: AjustesVidrio = Temas.ajustesVidrio): Int =
         if (puedeDesenfocar) 360 else (72 - a.intensidad * 0.5f).roundToInt().coerceIn(24, 72)
 
-    /** La imagen que el tema tiene puesta de fondo de pantalla ahora (fondos por hora), o null si no la pone él. */
+    /**
+     * La imagen que el tema tiene de fondo de pantalla ahora: la de la parte del día si usa fondos por hora,
+     * si no su fondo de pantalla fijo (`inicio.fondoPantalla`), o null si no trae ninguno.
+     */
     fun fondoDePantallaDe(tema: Tema): String? {
         val fondos = tema.inicio.fondosPorHora
-        if (!fondos.enUso) return null
+        if (!fondos.enUso) return tema.inicio.fondoPantalla
         val parte = FondosDelTema.parteVista ?: FondosDelTema.parteActual(tema)
         return fondos.franjas[parte]?.imagen
     }

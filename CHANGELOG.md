@@ -6,6 +6,9 @@ la versión nueva.
 
 ## Sin publicar
 
+- Cajón con vidrio: los temas con un solo fondo de pantalla (sin fondos por
+  hora) ahora ponen ese fondo desenfocado detrás del cajón; antes se veía el
+  inicio por debajo. Sin ningún fondo, el color del cajón queda casi opaco.
 - Panel: la X (o deslizar) también quita las notificaciones que la app dejó
   fijas, como el seguimiento de un pedido de Rappi que espera la calificación.
   Android no deja borrarlas desde otra app, así que se apartan y, si la app

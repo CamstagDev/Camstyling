@@ -343,7 +343,7 @@ En cada parte con vidrio:
 |---|---|
 | Panel | `fondoPanel` translúcido, sin `panel.imagenFondo`, borde de luz; con Android 12 o más lo de atrás se desenfoca mientras se ve |
 | Tarjetas y botones | `tarjeta`, `tarjetaAlta` y `apagado` translúcidos, borde de luz |
-| Cajón | `cajon` translúcido, sin `inicio.fondoCajon`; debajo, el fondo por hora del tema desenfocado (si el tema no trae fondos por hora, el color queda casi opaco) |
+| Cajón | `cajon` translúcido, sin `inicio.fondoCajon`; debajo, el fondo del tema desenfocado: el de la parte del día con fondos por hora, si no `inicio.fondoPantalla` (sin ninguno, el color queda casi opaco) |
 | Dock | color de `tarjeta` translúcido, sin `inicio.fondoDock`, borde de luz |
 | Carpetas | `carpeta` y `carpetaAbierta` translúcidas, sin `iconos.fondoCarpeta` |
 | Fondo de los íconos | si el tema trae fondo para sus íconos (`iconos.fondoIcono` o `colores.fondoIcono`), va uno de vidrio en su lugar |
