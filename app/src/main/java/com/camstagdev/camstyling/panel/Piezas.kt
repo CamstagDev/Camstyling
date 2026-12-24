@@ -474,7 +474,7 @@ private fun AvisosMini(c: ContextoPieza, cuantas: Int) {
     if (avisos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         avisos.take(cuantas).forEach { a ->
-            key(a.key) { FilaDeAviso(a, c, enMini = true, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
+            key(a.key) { FilaDeAviso(a, c, enMini = true, alDescartar = { escucha.descartar(a); c.refrescar() }) }
         }
         if (avisos.size > cuantas) {
             Text("y ${avisos.size - cuantas} más: baja el panel para verlas", color = c.tema.colores.textoSuave, fontSize = 12.sp)
@@ -574,7 +574,7 @@ private fun EnCurso(c: ContextoPieza) {
     val actividades = remember(c.version, EscuchaNotificaciones.cambios) { escucha.enCurso() }
     if (actividades.isEmpty()) return
     Tarjeta(c) {
-        actividades.take(4).forEach { a -> FilaEnCurso(a, c) }
+        actividades.take(4).forEach { a -> key(a.key) { FilaEnCurso(a, c) } }
     }
 }
 
@@ -613,6 +613,10 @@ private fun FilaEnCurso(a: StatusBarNotification, c: ContextoPieza) {
                     color = col.encendido, trackColor = col.apagado, strokeCap = StrokeCap.Round, modifier = barra,
                 )
             }
+        }
+        // Quitar lo que ya no interesa (un pedido entregado que espera calificación). La música no pasa por aquí.
+        IconButton(onClick = { EscuchaNotificaciones.activa?.descartar(a); c.refrescar() }) {
+            Icon(Icons.Outlined.Close, contentDescription = "Quitar", tint = col.textoSuave)
         }
     }
 }
@@ -808,7 +812,7 @@ private fun Notificaciones(c: ContextoPieza) {
                 }
                 val todas = paquete in abiertas
                 (if (todas) deApp else deApp.take(3)).forEach { a ->
-                    key(a.key) { FilaDeAviso(a, c, alDescartar = { runCatching { escucha.cancelNotification(a.key) }; c.refrescar() }) }
+                    key(a.key) { FilaDeAviso(a, c, alDescartar = { escucha.descartar(a); c.refrescar() }) }
                 }
                 // Tocar "y N más" muestra todas las de esa app; "Ver menos" las vuelve a juntar.
                 if (deApp.size > 3) {
@@ -839,7 +843,7 @@ private fun FilaDeAviso(a: StatusBarNotification, c: ContextoPieza, alDescartar:
     val respondiendo = respuestaAbierta?.takeIf { it.clave == a.key && !enMini }?.let { acciones.getOrNull(it.indice) }
     var enviado by remember(a.key) { mutableStateOf(false) }
     // Deslizar a un lado la descarta, como en Android; la X queda para quien prefiera el botón.
-    DeslizarParaDescartar(habilitado = a.isClearable, alDescartar = alDescartar) {
+    DeslizarParaDescartar(habilitado = true, alDescartar = alDescartar) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(col.tarjetaAlta)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -859,9 +863,8 @@ private fun FilaDeAviso(a: StatusBarNotification, c: ContextoPieza, alDescartar:
                 if (texto.isNotBlank()) Text(texto, color = col.textoSuave, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
                 if (enviado) Text("Respuesta enviada", color = col.acento, fontSize = 12.sp)
             }
-            if (a.isClearable) {
-                IconButton(onClick = alDescartar) { Icon(Icons.Outlined.Close, contentDescription = "Descartar", tint = col.textoSuave) }
-            }
+            // También en las que la app dejó fijas: esas se apartan en vez de borrarse.
+            IconButton(onClick = alDescartar) { Icon(Icons.Outlined.Close, contentDescription = "Descartar", tint = col.textoSuave) }
         }
         if (acciones.isNotEmpty() && respondiendo == null) {
             FlowRow(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp)) {

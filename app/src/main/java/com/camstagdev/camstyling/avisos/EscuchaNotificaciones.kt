@@ -50,6 +50,12 @@ class EscuchaNotificaciones : NotificationListenerService() {
         if (aviso.packageName == packageName) return
         val notificacion = aviso.notification
 
+        // Una fija que la persona quitó con la X y vuelve igual (se acabó el tiempo apartada): se aparta otra vez.
+        if (estaQuitada(aviso)) {
+            runCatching { snoozeNotification(aviso.key, APARTADA_MS) }
+            return
+        }
+
         // Lo que no avisa: lo fijo (música, descargas) y los resúmenes de grupo que repiten
         // a sus hijas. Un resumen sin hijas (Outlook manda así cada correo) sí es el aviso.
         if (aviso.isOngoing) return
@@ -127,6 +133,12 @@ class EscuchaNotificaciones : NotificationListenerService() {
         trabajo.execute { runCatching { historial.anotar(paquete, titulo, texto, dias) } }
     }
 
+    override fun onNotificationRemoved(aviso: StatusBarNotification, clasificacion: RankingMap?, razon: Int) {
+        // Si la app la quita de verdad (por ejemplo, al calificar el pedido), ya no hace falta recordarla.
+        if (razon != REASON_SNOOZED) olvidarQuitada(aviso.key)
+        super.onNotificationRemoved(aviso, clasificacion, razon)
+    }
+
     override fun onNotificationRemoved(aviso: StatusBarNotification) {
         cambios++
         recontar()
@@ -144,7 +156,7 @@ class EscuchaNotificaciones : NotificationListenerService() {
         val todas = activas()
         val conHijas = gruposConHijas(todas)
         return todas.filter {
-            it.packageName != packageName && !it.isOngoing &&
+            it.packageName != packageName && !it.isOngoing && !estaQuitada(it) &&
                 (!esResumen(it) || (it.groupKey !in conHijas && tieneTexto(it)))
         }
     }
@@ -168,7 +180,7 @@ class EscuchaNotificaciones : NotificationListenerService() {
         val clasificacion = runCatching { currentRanking }.getOrNull()
         val r = Ranking()
         return runCatching { activeNotifications.toList() }.getOrDefault(emptyList())
-            .filter { it.packageName != packageName && it.isOngoing && !esResumen(it) }
+            .filter { it.packageName != packageName && it.isOngoing && !esResumen(it) && !estaQuitada(it) }
             .filterNot { esMultimedia(it.notification) }
             .filter { clasificacion == null || !clasificacion.getRanking(it.key, r) || r.importance > NotificationManager.IMPORTANCE_MIN }
             .sortedByDescending { it.postTime }
@@ -177,6 +189,55 @@ class EscuchaNotificaciones : NotificationListenerService() {
     private fun esMultimedia(n: Notification): Boolean =
         n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) ||
             n.extras.getString(Notification.EXTRA_TEMPLATE).orEmpty().contains("MediaStyle")
+
+    /**
+     * La X del panel. Lo que se puede borrar se borra. Lo que la app dejó
+     * fijo (el seguimiento de un pedido que espera la calificación) Android
+     * no deja borrarlo a otra app, así que se aparta media hora y, si vuelve
+     * igual, se aparta otra vez. Si la app la cambia (un pedido nuevo, otro
+     * texto), se vuelve a ver.
+     */
+    fun descartar(aviso: StatusBarNotification) {
+        if (aviso.isClearable) {
+            runCatching { cancelNotification(aviso.key) }
+            return
+        }
+        val lista = quitadas().filterKeys { it != aviso.key }.toList().takeLast(MAXIMO_QUITADAS - 1) + (aviso.key to firma(aviso))
+        guardarQuitadas(lista.toMap())
+        runCatching { snoozeNotification(aviso.key, APARTADA_MS) }
+        cambios++
+        recontar()
+    }
+
+    private val prefsQuitadas by lazy { getSharedPreferences("quitadas", MODE_PRIVATE) }
+
+    /** Clave de cada fija quitada y la firma de cómo se veía (canal, título y texto). */
+    private fun quitadas(): Map<String, String> =
+        prefsQuitadas.getStringSet("lista", emptySet()).orEmpty()
+            .mapNotNull { linea -> linea.split('\t', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }
+            .toMap()
+
+    private fun guardarQuitadas(lista: Map<String, String>) {
+        prefsQuitadas.edit().putStringSet("lista", lista.map { (clave, f) -> "$clave\t$f" }.toSet()).apply()
+    }
+
+    private fun estaQuitada(aviso: StatusBarNotification): Boolean {
+        if (aviso.isClearable) return false
+        val f = quitadas()[aviso.key] ?: return false
+        if (f == firma(aviso)) return true
+        olvidarQuitada(aviso.key)
+        return false
+    }
+
+    private fun olvidarQuitada(clave: String) {
+        val lista = quitadas()
+        if (clave in lista) guardarQuitadas(lista - clave)
+    }
+
+    private fun firma(aviso: StatusBarNotification): String {
+        val titulo = aviso.notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        return "${aviso.notification.channelId}|$titulo|${textoDe(aviso)}".hashCode().toString()
+    }
 
     /** Aparta una notificación hasta [hasta] (milisegundos). */
     fun posponer(clave: String, hasta: Long) {
@@ -236,6 +297,8 @@ class EscuchaNotificaciones : NotificationListenerService() {
 
     companion object {
         private const val SEPARACION_MS = 1500L
+        private const val APARTADA_MS = 30 * 60 * 1000L
+        private const val MAXIMO_QUITADAS = 30
 
         fun esResumen(aviso: StatusBarNotification): Boolean =
             aviso.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
