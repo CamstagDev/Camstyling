@@ -102,7 +102,8 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
     val textoCajon = tema.colores.textoInicio
     val imagen = rememberImagenDelTema(tema, tema.inicio.fondoCajon)
     // Con el vidrio, el cajón pone debajo el fondo de pantalla del tema desenfocado (Android 12 o más: desenfoque de
-    // verdad; antes, leído chiquito y estirado). Si el tema no pone el fondo, queda su color casi opaco.
+    // verdad; antes, leído chiquito y estirado). Si el tema no trae fondo, queda su color casi opaco
+    // (sin dejar ver el inicio por debajo).
     val enVidrio = Vidrio.en(ParteVidrio.CAJON)
     val fondoVidrio = if (enVidrio) Vidrio.fondoDePantallaDe(tema) else null
     val imagenVidrio = rememberImagenDelTema(tema, fondoVidrio, maximo = Vidrio.ladoDelFondo())
@@ -116,7 +117,7 @@ fun Cajon(lanzador: Lanzador, conTeclado: Boolean, alCerrar: () -> Unit, alMante
         Column(
             Modifier
                 .fillMaxSize()
-                .background(if (enVidrio && imagenVidrio == null) tema.colores.cajon.copy(alpha = 0.85f) else tema.colores.cajon)
+                .background(if (enVidrio && imagenVidrio == null) tema.colores.cajon.copy(alpha = 0.96f) else tema.colores.cajon)
                 .then(imagen?.let { Modifier.paint(BitmapPainter(it), contentScale = ContentScale.Crop) } ?: Modifier)
                 .margenesDeInicio(),
         ) {
