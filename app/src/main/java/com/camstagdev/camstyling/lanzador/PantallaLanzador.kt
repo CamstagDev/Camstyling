@@ -171,7 +171,7 @@ fun PantallaLanzador(lanzador: Lanzador) {
     val temaAhora = LocalTema.current
     LaunchedEffect(temaAhora.inicio.fondosPorHora, lanzador.vecesAlFrente) {
         val fondos = temaAhora.inicio.fondosPorHora
-        if (!fondos.enUso) {
+        if (!fondos.activo) {
             FondosDelTema.parteVista = null
             return@LaunchedEffect
         }

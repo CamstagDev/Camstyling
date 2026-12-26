@@ -41,13 +41,13 @@ Android 10 o más nuevo. Pensada para teléfonos Motorola (Android casi puro).
 - **Decir quién llama**: con voz, sin internet; para todos, algunos
   contactos o solo en ciertos perfiles.
 
-### Fondos
+### Fondos (dentro de Temas)
 
-- **Una imagen**: de fondo en inicio, en bloqueo o en las dos.
-- **Cambio automático**: elige una carpeta y el fondo cambia solo con sus
-  imágenes, al azar o en orden, cada hora, cada varias horas o cada día.
-- **De noche**: otra carpeta (o una sola imagen) entre las horas que
-  elijas.
+- Todo lo del fondo se cambia al personalizar el tema (**Temas > Editar**).
+- **Una imagen** o **una carpeta de fotos** que van cambiando solas, al azar
+  o en orden, cada hora, cada varias horas o cada día.
+- **Por hora**: una imagen o una carpeta para la mañana, otra para la tarde
+  y otra para la noche, cada una desde la hora que elijas.
 - Sin servicio prendido ni alarmas exactas: Android despierta a la app
   cuando toca, así que el cambio puede atrasarse un rato.
 

@@ -60,7 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.camstagdev.camstyling.fondos.Fondos
 import com.camstagdev.camstyling.fondos.Pantalla
-import com.camstagdev.camstyling.fondos.PantallaFondos
+import com.camstagdev.camstyling.fondos.textoDeIntervalo
 import com.camstagdev.camstyling.panel.AjustesDelPanel
 import com.camstagdev.camstyling.panel.Interruptores
 import com.camstagdev.camstyling.panel.LadoDelPanel
@@ -99,14 +99,6 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
     editando?.let { id ->
         BackHandler { editando = null }
         EditorTema(id, alVolver = { editando = null })
-        return
-    }
-
-    // Los fondos con fotos de una carpeta viven aquí dentro, junto a los del tema.
-    var fondos by rememberSaveable { mutableStateOf(false) }
-    if (fondos) {
-        BackHandler { fondos = false }
-        PantallaFondos(alVolver = { fondos = false })
         return
     }
 
@@ -275,31 +267,38 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
             item { Titulo("Fondo de pantalla") }
             item {
                 Tarjeta {
-                    val porHora = actual.inicio.fondosPorHora
-                    if (porHora.enUso) {
+                    val carpetas = remember(CarpetasDeFondo.cambios) { CarpetasDeFondo(contexto) }
+                    val porHora = remember(actual, CarpetasDeFondo.cambios) { FondosDelTema.porHora(contexto, actual) }
+                    val fija = remember(actual, CarpetasDeFondo.cambios) { carpetas.carpeta(actual.id, CarpetasDeFondo.FIJO) }
+                    if (porHora) {
                         val ahora = remember(vecesAlFrente) { FondosDelTema.parteActual(actual) }
+                        val fh = actual.inicio.fondosPorHora
                         Text("Fondos por hora del tema", style = MaterialTheme.typography.titleMedium)
                         ParteDelDia.entries.forEach { p ->
-                            val f = porHora.franjas[p]
+                            val f = fh.franjas[p]
+                            val deCarpeta = carpetas.carpeta(actual.id, p.clave) != null
                             Text(
                                 "${p.nombre}: desde las ${FondosPorHora.textoDe(f?.desde ?: p.desdePorDefecto)}" +
-                                    (if (f?.imagen == null) " (sin imagen)" else "") + (if (p == ahora) " · ahora" else ""),
+                                    (if (deCarpeta) " (fotos de una carpeta)" else if (f?.imagen == null) " (sin imagen)" else "") +
+                                    (if (p == ahora) " · ahora" else ""),
                             )
                         }
-                        Explicacion("Mientras el tema los use, el cambio con fotos de una carpeta queda en pausa. Las horas y las imágenes se cambian en Editar.")
+                    } else if (fija != null) {
+                        Text("Fotos de una carpeta", style = MaterialTheme.typography.titleMedium)
+                        Text("Cambian ${textoDeIntervalo(carpetas.horas).lowercase()}, ${carpetas.orden.texto.lowercase()}.")
+                    }
+                    Explicacion(
+                        "Todo lo del fondo se cambia en Editar (con Personalizar si el tema no es tuyo): una imagen o una carpeta " +
+                            "de fotos que van cambiando, para el fondo fijo o para la mañana, la tarde y la noche.",
+                    )
+                    if (porHora || fija != null) {
                         OutlinedButton(onClick = {
                             alcance.launch {
                                 val r = withContext(Dispatchers.IO) { runCatching { FondosDelTema.aplicar(contexto, forzar = true) } }
-                                avisar(if (r.getOrNull() != null) "Fondo de la ${r.getOrNull()?.nombre?.lowercase()} puesto" else "No se pudo poner el fondo")
+                                avisar(if (r.getOrNull() != null) "Fondo puesto" else "No se pudo poner el fondo")
                             }
                         }) { Text("Poner el de ahora") }
-                    } else {
-                        Explicacion(
-                            "Un tema puede traer fondos que cambian solos en la mañana, la tarde y la noche: actívalos en Editar " +
-                                "(con Personalizar si el tema no es tuyo).",
-                        )
                     }
-                    FilledTonalButton(onClick = { fondos = true }) { Text("Una imagen o fotos de una carpeta") }
                 }
             }
 
@@ -383,8 +382,9 @@ private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar:
                 alcance.launch {
                     val r = withContext(Dispatchers.IO) {
                         runCatching {
-                            // El tema en uso lo pone por FondosDelTema, que anota cuál quedó y sigue cambiándolo por hora.
-                            if (dePorHora != null && elegido) FondosDelTema.aplicar(contexto, forzar = true)
+                            // El tema en uso lo pone por FondosDelTema, que anota cuál quedó y sigue cambiándolo
+                            // (por hora o con las fotos de una carpeta).
+                            if (elegido && FondosDelTema.controlaElFondo(contexto) && FondosDelTema.aplicar(contexto, forzar = true) != null) Unit
                             else Fondos.poner(contexto, Uri.fromFile(archivo), Pantalla.LAS_DOS)
                         }
                     }

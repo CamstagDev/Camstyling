@@ -268,10 +268,13 @@ La letra de la hora es `letra.reloj` y su grosor `letra.pesoReloj`.
 
   `pantalla` es `"las_dos"`, `"inicio"` o `"bloqueo"`. Una parte sin imagen
   deja la que estaba. El cambio lo hace Android a esa hora (puede tardar unos
-  minutos si el teléfono duerme), sin nada prendido. Mientras el tema en uso
-  tenga fondos por hora, el cambio con fotos de una carpeta (**Temas > Fondo de
-  pantalla**) queda en pausa. Las horas y las imágenes se cambian en
-  **Temas > Editar > Fondos por hora**.
+  minutos si el teléfono duerme), sin nada prendido. Las horas y las imágenes
+  se cambian en **Temas > Editar > Fondos por hora**.
+
+  En el editor, el fondo fijo y cada parte del día también pueden usar una
+  **carpeta de fotos** del teléfono en lugar de su imagen: sus fotos cambian
+  solas (al azar o en orden, cada hora a cada día). Las carpetas son de ese
+  teléfono, así que no van en `tema.json` ni en el .zip al exportar.
 
 ### iconos
 

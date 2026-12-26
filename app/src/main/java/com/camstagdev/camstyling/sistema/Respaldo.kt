@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.edit
-import com.camstagdev.camstyling.fondos.Rotacion
 import com.camstagdev.camstyling.lanzador.AlmacenEscritorio
 import com.camstagdev.camstyling.lanzador.Elemento
 import com.camstagdev.camstyling.perfiles.Perfiles
@@ -32,7 +31,7 @@ import java.util.zip.ZipOutputStream
 object Respaldo {
 
     /** Los archivos de ajustes que van al respaldo. */
-    private val ARCHIVOS = listOf("vibracion", "sonidos", "fondos", "perfiles", "avisos", "adicionales", "llamadas", "disparadores", "lanzador", "temas", "panel", "iconos")
+    private val ARCHIVOS = listOf("vibracion", "sonidos", "fondos", "fondos-carpetas", "perfiles", "avisos", "adicionales", "llamadas", "disparadores", "lanzador", "temas", "panel", "iconos")
 
     /** Carpetas de files/ que van enteras: los temas importados y los íconos propios. */
     private val CARPETAS = listOf("temas", "iconos")
@@ -179,6 +178,5 @@ object Respaldo {
         }
         Temas.recargar(contexto)
         Perfiles(contexto).aplicar(forzar = true)
-        Rotacion.programar(contexto)
     }
 }
