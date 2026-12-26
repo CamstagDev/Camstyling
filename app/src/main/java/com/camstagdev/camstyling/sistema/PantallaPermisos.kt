@@ -214,13 +214,13 @@ private val PERMISOS: List<Permiso> = listOf(
         concedido = { c -> if (Build.VERSION.SDK_INT >= 31) tiene(c, Manifest.permission.BLUETOOTH_CONNECT) else null },
     ),
     Permiso("Vibrar", "", listOf("Vibración, Avisos y Adicionales"), Tipo.AUTOMATICO, concedido = { true }),
-    Permiso("Fondo de pantalla", "", listOf("Fondos y el fondo de los temas"), Tipo.AUTOMATICO, concedido = { true }),
+    Permiso("Fondo de pantalla", "", listOf("El fondo de los temas"), Tipo.AUTOMATICO, concedido = { true }),
     Permiso("Ver las apps instaladas", "", listOf("Inicio, cajón, búsqueda, widgets y reglas por app"), Tipo.AUTOMATICO, concedido = { true }),
     Permiso("Pedir desinstalar apps", "", listOf("Inicio: \"Desinstalar\" en el menú de una app (Android siempre pregunta)"), Tipo.AUTOMATICO, concedido = { true }),
     Permiso("Bajar la barra de notificaciones", "", listOf("Inicio: el gesto hacia abajo y el botón del panel"), Tipo.AUTOMATICO, concedido = { true }),
     Permiso("Ver el estado del Wi-Fi", "", listOf("Panel: si el Wi-Fi está prendido"), Tipo.AUTOMATICO, concedido = { true }),
     Permiso("Huella o bloqueo del teléfono", "", listOf("Apps ocultas: \"Olvidé la contraseña\""), Tipo.AUTOMATICO, concedido = { true }),
-    Permiso("Arrancar al prender el teléfono", "", listOf("Perfiles y Fondos: volver a armar sus horarios"), Tipo.AUTOMATICO, concedido = { true }),
+    Permiso("Arrancar al prender el teléfono", "", listOf("Perfiles y fondos del tema: volver a armar sus horarios"), Tipo.AUTOMATICO, concedido = { true }),
 )
 
 /**

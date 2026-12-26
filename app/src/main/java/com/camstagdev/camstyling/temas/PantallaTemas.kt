@@ -322,8 +322,8 @@ fun PantallaTemas(vecesAlFrente: Int, alVolver: () -> Unit) {
                 Tarjeta {
                     Explicacion(
                         "Los temas cambian Camstyling (inicio, cajón, panel y estas pantallas). La letra, la forma de los íconos y " +
-                            "los colores del resto del teléfono los pone Android: salen del fondo (Material You, cambia solo con " +
-                            "Fondos) y Motorola deja elegirlos en \"Fondo de pantalla y estilo\". El tamaño de letra está en Pantalla.",
+                            "los colores del resto del teléfono los pone Android: salen del fondo (Material You, cambia con " +
+                            "cada fondo nuevo) y Motorola deja elegirlos en \"Fondo de pantalla y estilo\". El tamaño de letra está en Pantalla.",
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
