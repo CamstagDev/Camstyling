@@ -372,12 +372,22 @@ private fun TarjetaTema(t: Tema, elegido: Boolean, alUsar: () -> Unit, alBorrar:
             OutlinedButton(onClick = alPersonalizar) { Text("Personalizar") }
         }
         // El fondo de pantalla del tema no se pone solo: cambiarlo es decisión de quien lo usa.
-        t.archivo(t.inicio.fondoPantalla)?.let { archivo ->
+        // Si el tema tiene fondos por hora, se pone el de la parte del día de ahora: el color del texto
+        // del inicio sigue a esa parte, y con el fondo fijo (claro) de noche la hora no se leía.
+        val porHora = t.inicio.fondosPorHora
+        val dePorHora = if (porHora.enUso) t.archivo(porHora.franjas[FondosDelTema.parteActual(t)]?.imagen) else null
+        (dePorHora ?: t.archivo(t.inicio.fondoPantalla))?.let { archivo ->
             val contexto = LocalContext.current
             val alcance = rememberCoroutineScope()
             OutlinedButton(onClick = {
                 alcance.launch {
-                    val r = withContext(Dispatchers.IO) { runCatching { Fondos.poner(contexto, Uri.fromFile(archivo), Pantalla.LAS_DOS) } }
+                    val r = withContext(Dispatchers.IO) {
+                        runCatching {
+                            // El tema en uso lo pone por FondosDelTema, que anota cuál quedó y sigue cambiándolo por hora.
+                            if (dePorHora != null && elegido) FondosDelTema.aplicar(contexto, forzar = true)
+                            else Fondos.poner(contexto, Uri.fromFile(archivo), Pantalla.LAS_DOS)
+                        }
+                    }
                     Toast.makeText(contexto, if (r.isSuccess) "Fondo del tema puesto" else "No se pudo poner el fondo", Toast.LENGTH_SHORT).show()
                 }
             }) { Text("Poner su fondo de pantalla") }
