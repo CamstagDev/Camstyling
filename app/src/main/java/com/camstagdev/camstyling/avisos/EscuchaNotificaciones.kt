@@ -186,10 +186,6 @@ class EscuchaNotificaciones : NotificationListenerService() {
             .sortedByDescending { it.postTime }
     }
 
-    private fun esMultimedia(n: Notification): Boolean =
-        n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) ||
-            n.extras.getString(Notification.EXTRA_TEMPLATE).orEmpty().contains("MediaStyle")
-
     /**
      * La X del panel. Lo que se puede borrar se borra. Lo que la app dejó
      * fijo (el seguimiento de un pedido que espera la calificación) Android
@@ -202,6 +198,8 @@ class EscuchaNotificaciones : NotificationListenerService() {
             runCatching { cancelNotification(aviso.key) }
             return
         }
+        // La música nunca se aparta: a un reproductor que le quitan su notificación puede pausar.
+        if (esMultimedia(aviso.notification)) return
         val lista = quitadas().filterKeys { it != aviso.key }.toList().takeLast(MAXIMO_QUITADAS - 1) + (aviso.key to firma(aviso))
         guardarQuitadas(lista.toMap())
         runCatching { snoozeNotification(aviso.key, APARTADA_MS) }
@@ -224,6 +222,11 @@ class EscuchaNotificaciones : NotificationListenerService() {
     private fun estaQuitada(aviso: StatusBarNotification): Boolean {
         if (aviso.isClearable) return false
         val f = quitadas()[aviso.key] ?: return false
+        // Una de música que haya quedado anotada (de antes de este arreglo) se olvida.
+        if (esMultimedia(aviso.notification)) {
+            olvidarQuitada(aviso.key)
+            return false
+        }
         if (f == firma(aviso)) return true
         olvidarQuitada(aviso.key)
         return false
@@ -299,6 +302,11 @@ class EscuchaNotificaciones : NotificationListenerService() {
         private const val SEPARACION_MS = 1500L
         private const val APARTADA_MS = 30 * 60 * 1000L
         private const val MAXIMO_QUITADAS = 30
+
+        /** Música o video que está sonando (la notificación de un reproductor). */
+        fun esMultimedia(n: Notification): Boolean =
+            n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) ||
+                n.extras.getString(Notification.EXTRA_TEMPLATE).orEmpty().contains("MediaStyle")
 
         fun esResumen(aviso: StatusBarNotification): Boolean =
             aviso.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0

@@ -6,6 +6,10 @@ la versión nueva.
 
 ## Sin publicar
 
+- Panel: las notificaciones de música (YouTube Music, Spotify...) ya no se
+  apartan con la X ni deslizándolas, y se olvidan las que hubieran quedado
+  anotadas. Apartarlas podía hacer que el reproductor pausara la música unos
+  segundos después de minimizarlo.
 - Temas: en un tema con fondos por hora, "Poner su fondo de pantalla" pone el
   de la parte del día de ahora. Antes ponía el fondo fijo (claro) y de noche
   la hora y los nombres, que siguen el color de la noche, casi no se leían.
