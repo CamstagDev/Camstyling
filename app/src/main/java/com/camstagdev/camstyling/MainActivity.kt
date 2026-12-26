@@ -11,7 +11,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.camstagdev.camstyling.adicionales.PantallaAdicionales
 import com.camstagdev.camstyling.avisos.PantallaAvisos
-import com.camstagdev.camstyling.fondos.PantallaFondos
 import com.camstagdev.camstyling.llamadas.PantallaLlamadas
 import com.camstagdev.camstyling.perfiles.PantallaPerfiles
 import com.camstagdev.camstyling.privacidad.PantallaOcultas
@@ -52,10 +51,6 @@ class MainActivity : ComponentActivity() {
                     Modulo.VIBRACION -> {
                         BackHandler { abierto = null }
                         PantallaVibracion(vecesAlFrente = vecesAlFrente, alVolver = { abierto = null })
-                    }
-                    Modulo.FONDOS -> {
-                        BackHandler { abierto = null }
-                        PantallaFondos(alVolver = { abierto = null })
                     }
                     Modulo.PERFILES -> {
                         BackHandler { abierto = null }

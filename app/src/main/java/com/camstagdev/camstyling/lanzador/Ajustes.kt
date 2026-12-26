@@ -83,7 +83,6 @@ fun AjustesDelInicio(lanzador: Lanzador, paginaActual: Int, alCerrar: () -> Unit
             item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!e.bloqueado) FilledTonalButton(onClick = alAgregarWidget) { Text("Widgets") }
-                    FilledTonalButton(onClick = { alCerrar(); lanzador.abrirAjustes(Modulo.FONDOS) }) { Text("Fondo") }
                     FilledTonalButton(onClick = { alCerrar(); lanzador.abrirAjustes(Modulo.TEMAS) }) { Text("Temas") }
                     OutlinedButton(onClick = { alCerrar(); lanzador.abrirAjustes() }) { Text("Ajustes de Camstyling") }
                 }

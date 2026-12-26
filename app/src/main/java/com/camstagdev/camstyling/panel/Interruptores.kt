@@ -37,7 +37,7 @@ import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.camstagdev.camstyling.fondos.Rotacion
+import com.camstagdev.camstyling.temas.FondosDelTema
 import com.camstagdev.camstyling.perfiles.AtajosDePerfil
 import com.camstagdev.camstyling.perfiles.Perfiles
 
@@ -244,7 +244,7 @@ object Interruptores {
         Interruptor(
             "fondo", texto("Otro fondo"), icono(Icons.Outlined.Wallpaper),
             estado = { null },
-            tocar = { c -> Thread { runCatching { Rotacion.tocar(c.applicationContext, forzar = true) } }.start(); false },
+            tocar = { c -> Thread { runCatching { FondosDelTema.aplicar(c.applicationContext, forzar = true) } }.start(); false },
             ajuste = null,
         ),
         Interruptor(

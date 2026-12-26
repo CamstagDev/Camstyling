@@ -100,6 +100,8 @@ object Temas {
         ajustesVidrio = leerAjustesVidrio(contexto)
         val id = prefs(contexto).getString("elegido", PREDETERMINADO) ?: PREDETERMINADO
         poner(leer(contexto, id) ?: predeterminado(contexto))
+        // Al estrenar los fondos dentro del tema: lo del antiguo menú Fondos pasa al tema en uso y sigue andando.
+        if (CarpetasDeFondo(contexto).porTraer()) runCatching { FondosDelTema.programar(contexto) }
         return actual!!
     }
 
@@ -236,6 +238,8 @@ object Temas {
         json.put("id", id)
         json.put("nombre", tema.nombre.removeSuffix(" (custom)") + " (custom)")
         File(destino, "tema.json").writeText(json.toString(2))
+        // Las carpetas de fotos del original (son del teléfono, no del tema) siguen en la copia.
+        CarpetasDeFondo(contexto).copiar(tema.id, id)
         cambios++
         return id
     }

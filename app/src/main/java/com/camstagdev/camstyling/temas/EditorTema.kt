@@ -47,6 +47,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,6 +62,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.camstagdev.camstyling.fondos.Fondos
+import com.camstagdev.camstyling.fondos.INTERVALOS
+import com.camstagdev.camstyling.fondos.Orden
+import com.camstagdev.camstyling.fondos.textoDeIntervalo
 import com.camstagdev.camstyling.lanzador.Personalizados
 import com.camstagdev.camstyling.panel.Interruptores
 import com.camstagdev.camstyling.ui.Explicacion
@@ -68,6 +73,8 @@ import com.camstagdev.camstyling.ui.Tarjeta
 import com.camstagdev.camstyling.ui.Titulo
 import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -102,7 +109,6 @@ private val COLORES = listOf(
 private class ImagenEditable(val seccion: String, val clave: String, val nombre: String, val explicacion: String)
 
 private val IMAGENES = listOf(
-    ImagenEditable("inicio", "fondoPantalla", "Fondo de pantalla", "Vertical 9:16. Se pone con el botón de Temas."),
     ImagenEditable("inicio", "calcomania", "Calcomanía del reloj", "Cuadrada, con fondo transparente."),
     ImagenEditable("inicio", "fondoDock", "Fondo del dock", "Franja 4:1."),
     ImagenEditable("inicio", "fondoCajon", "Fondo del cajón", "Vertical 9:16, suave."),
@@ -228,6 +234,50 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
         return n
     }
 
+    // Las carpetas de fotos de los fondos: son de este teléfono, se guardan aparte del tema.
+    val carpetas = remember(CarpetasDeFondo.cambios) { CarpetasDeFondo(contexto) }
+    /** La parte del fondo ("fijo", "manana"...) a la que se le está eligiendo carpeta. */
+    var carpetaPedida by remember { mutableStateOf<String?>(null) }
+    val elegirCarpeta = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+        val parte = carpetaPedida ?: return@rememberLauncherForActivityResult
+        carpetaPedida = null
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching { carpetas.poner(id, parte, uri) }
+            .onFailure { Toast.makeText(contexto, "No se pudo usar esa carpeta", Toast.LENGTH_SHORT).show() }
+        // Si es el tema en uso, la primera foto se pone enseguida.
+        if (Temas.cargar(contexto).id == id) FondosDelTema.programar(contexto, forzar = true)
+    }
+
+    /** En lugar de la imagen, una carpeta de fotos que van cambiando: su nombre, cuántas tiene y los botones. */
+    @Composable
+    fun CarpetaDe(parte: String) {
+        val carpeta = carpetas.carpeta(id, parte)
+        var detalle by remember(carpeta) { mutableStateOf<String?>(null) }
+        LaunchedEffect(carpeta) {
+            if (carpeta == null) return@LaunchedEffect
+            detalle = withContext(Dispatchers.IO) {
+                val nombre = Fondos.nombreDeCarpeta(contexto, carpeta) ?: "Carpeta"
+                val cuantas = Fondos.imagenes(contexto, carpeta).size
+                "$nombre · " + if (cuantas == 1) "1 foto" else "$cuantas fotos"
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                if (carpeta == null) "O fotos de una carpeta" else "Fotos de ${detalle ?: "…"} (en vez de la imagen)",
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = { carpetaPedida = parte; elegirCarpeta.launch(carpeta) }) {
+                Text(if (carpeta == null) "Elegir carpeta" else "Cambiar")
+            }
+            if (carpeta != null) {
+                TextButton(onClick = {
+                    carpetas.poner(id, parte, null)
+                    if (Temas.cargar(contexto).id == id) FondosDelTema.programar(contexto, forzar = true)
+                }) { Text("Quitar") }
+            }
+        }
+    }
+
     /** Una fila de imagen para un camino de tema.json. */
     @Composable
     fun Imagen(camino: List<String>, nombre: String, explicacion: String? = null) {
@@ -337,6 +387,39 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
                 }
             }
 
+            item { Titulo("Fondo de pantalla") }
+            item {
+                Tarjeta {
+                    Imagen(listOf("inicio", "fondoPantalla"), "Fondo de pantalla", "Vertical 9:16. Se pone con el botón de Temas.")
+                    CarpetaDe(CarpetasDeFondo.FIJO)
+                    Explicacion(
+                        "El fondo de siempre, si no usas los fondos por hora (abajo). Con una carpeta, sus fotos van " +
+                            "cambiando solas; la imagen y las carpetas se ponen igual en la mañana, la tarde y la noche.",
+                    )
+                    if (carpetas.tieneAlguna(id)) {
+                        Text("Fotos de las carpetas", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Orden.entries.forEach { o ->
+                                FilterChip(selected = carpetas.orden == o, onClick = { carpetas.orden = o }, label = { Text(o.texto) })
+                            }
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            INTERVALOS.forEach { h ->
+                                FilterChip(
+                                    selected = carpetas.horas == h,
+                                    onClick = { carpetas.horas = h; if (Temas.cargar(contexto).id == id) FondosDelTema.programar(contexto, ahora = false) },
+                                    label = { Text(textoDeIntervalo(h)) },
+                                )
+                            }
+                        }
+                        Explicacion(
+                            "Las carpetas son de este teléfono: no van en el tema al exportarlo. Android cambia la foto más o menos " +
+                                "a la hora (puede atrasarse un rato si el teléfono está quieto), sin nada prendido.",
+                        )
+                    }
+                }
+            }
+
             item { Titulo("Fondos por hora") }
             item {
                 Tarjeta {
@@ -346,7 +429,7 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
                     }
                     Explicacion(
                         "Cada parte empieza a la hora que elijas y dura hasta la siguiente. El cambio lo hace Android a esa hora, " +
-                            "sin nada prendido. Mientras esté activo, el cambio con fotos de una carpeta queda en pausa.",
+                            "sin nada prendido. Cada parte puede tener su imagen o una carpeta de fotos.",
                     )
                     Text("Dónde se pone", style = MaterialTheme.typography.bodyLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -363,6 +446,7 @@ fun EditorTema(id: String, alVolver: () -> Unit) {
                             }
                         }
                         Imagen(listOf("inicio", "fondosPorHora", parte.clave, "imagen"), "Fondo de la ${parte.nombre.lowercase()}", "Vertical 9:16.")
+                        CarpetaDe(parte.clave)
                         val colorParte = f?.colorTexto
                         Row(
                             verticalAlignment = Alignment.CenterVertically,

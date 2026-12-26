@@ -23,7 +23,6 @@ import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Card
@@ -70,12 +69,6 @@ enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageV
         "Temas",
         "Colores, letras, imágenes, íconos, reloj, animaciones y fondos por hora del inicio y el panel. Elige, importa o personaliza uno pieza por pieza.",
         Icons.Outlined.Palette,
-        Grupo.ESTILO,
-    ),
-    FONDOS(
-        "Fondos",
-        "Fondo de inicio y de bloqueo: una imagen, o que cambie solo con las fotos de una carpeta, con otra de noche.",
-        Icons.Outlined.Wallpaper,
         Grupo.ESTILO,
     ),
     OCULTAS(
@@ -127,9 +120,6 @@ enum class Modulo(val titulo: String, val descripcion: String, val icono: ImageV
         Grupo.SISTEMA,
     ),
     ;
-
-    /** Fondos se abre desde Temas (y desde el botón "Fondo" del inicio), no desde la lista. */
-    val enLaLista: Boolean get() = this != FONDOS
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,7 +141,7 @@ fun PantallaInicio(vecesAlFrente: Int, alAbrir: (Modulo) -> Unit, alGuia: () -> 
             item { TarjetaLanzador(vecesAlFrente) }
             Grupo.entries.forEach { grupo ->
                 item(key = grupo.name) { Titulo(grupo.titulo) }
-                items(Modulo.entries.filter { it.grupo == grupo && it.enLaLista }, key = { it.name }) { modulo -> TarjetaModulo(modulo, alAbrir) }
+                items(Modulo.entries.filter { it.grupo == grupo }, key = { it.name }) { modulo -> TarjetaModulo(modulo, alAbrir) }
             }
             item { TarjetaRespaldo() }
         }

@@ -6,6 +6,11 @@ la versión nueva.
 
 ## Sin publicar
 
+- Fondos: todo lo del fondo de pantalla queda en el tema (Temas > Editar). El
+  fondo fijo y la mañana, la tarde y la noche pueden ser una imagen o una
+  carpeta de fotos que van cambiando (al azar o en orden, cada hora a cada
+  día). Se quitó el menú Fondos aparte; lo que tenía configurado (carpeta y
+  carpeta de noche) pasa solo al tema en uso.
 - Panel: las notificaciones de música (YouTube Music, Spotify...) ya no se
   apartan con la X ni deslizándolas, y se olvidan las que hubieran quedado
   anotadas. Apartarlas podía hacer que el reproductor pausara la música unos
