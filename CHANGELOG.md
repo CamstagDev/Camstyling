@@ -6,6 +6,9 @@ la versión nueva.
 
 ## Sin publicar
 
+- Temas: en un tema con fondos por hora, "Poner su fondo de pantalla" pone el
+  de la parte del día de ahora. Antes ponía el fondo fijo (claro) y de noche
+  la hora y los nombres, que siguen el color de la noche, casi no se leían.
 - Cajón con vidrio: los temas con un solo fondo de pantalla (sin fondos por
   hora) ahora ponen ese fondo desenfocado detrás del cajón; antes se veía el
   inicio por debajo. Sin ningún fondo, el color del cajón queda casi opaco.

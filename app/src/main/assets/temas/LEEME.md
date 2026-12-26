@@ -246,6 +246,8 @@ La letra de la hora es `letra.reloj` y su grosor `letra.pesoReloj`.
 - `fondoCajon`: imagen de fondo del cajón de apps (encima del color `cajon`).
 - `fondoPantalla`: un fondo de pantalla que trae el tema. No se pone solo:
   en **Temas** sale el botón **Poner su fondo de pantalla** (inicio y bloqueo).
+  Si el tema también tiene `fondosPorHora`, el botón pone el de la parte del
+  día de ahora, para que el color del texto de esa parte coincida.
 - `fondosPorHora`: fondos que cambian solos en la mañana, la tarde y la
   noche. Cada parte empieza a su hora (`"desde"`, en 24 horas) y dura hasta
   la siguiente:
