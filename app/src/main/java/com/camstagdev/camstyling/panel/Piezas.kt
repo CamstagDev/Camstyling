@@ -843,7 +843,9 @@ private fun FilaDeAviso(a: StatusBarNotification, c: ContextoPieza, alDescartar:
     val respondiendo = respuestaAbierta?.takeIf { it.clave == a.key && !enMini }?.let { acciones.getOrNull(it.indice) }
     var enviado by remember(a.key) { mutableStateOf(false) }
     // Deslizar a un lado la descarta, como en Android; la X queda para quien prefiera el botón.
-    DeslizarParaDescartar(habilitado = true, alDescartar = alDescartar) {
+    // Las fijas también se quitan (se apartan); las de música no, para no cortarla.
+    val sePuedeQuitar = a.isClearable || !EscuchaNotificaciones.esMultimedia(notificacion)
+    DeslizarParaDescartar(habilitado = sePuedeQuitar, alDescartar = alDescartar) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(col.tarjetaAlta)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -864,7 +866,9 @@ private fun FilaDeAviso(a: StatusBarNotification, c: ContextoPieza, alDescartar:
                 if (enviado) Text("Respuesta enviada", color = col.acento, fontSize = 12.sp)
             }
             // También en las que la app dejó fijas: esas se apartan en vez de borrarse.
-            IconButton(onClick = alDescartar) { Icon(Icons.Outlined.Close, contentDescription = "Descartar", tint = col.textoSuave) }
+            if (sePuedeQuitar) {
+                IconButton(onClick = alDescartar) { Icon(Icons.Outlined.Close, contentDescription = "Descartar", tint = col.textoSuave) }
+            }
         }
         if (acciones.isNotEmpty() && respondiendo == null) {
             FlowRow(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp)) {
