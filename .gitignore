@@ -4,6 +4,8 @@ build/
 .kotlin/
 local.properties
 release/
+# Temas listos para cargar (zips de la PC, no van en el repo ni en el APK)
+/temas/
 
 # Llave de firma (solo en esta PC; ver README, "Firma")
 *.keystore
